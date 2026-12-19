@@ -7,6 +7,7 @@ name = "griot-ia"
 version = "0.1.0"
 description = "Outil d'entraînement d'IA spécialisée sur un domaine précis, accessible sans coder."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = [
     "kaggle>=1.6.17",

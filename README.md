@@ -65,3 +65,10 @@ Le dépôt inclut `Dockerfile` et `render.yaml` pour héberger l'application tou
 - Renseignez `KAGGLE_USERNAME`, `KAGGLE_API_TOKEN` (et optionnellement `HF_TOKEN`, `GRIOT_HF_REPO`) uniquement dans les **Secrets** de l'hébergeur, jamais sur GitHub.
 - `GRIOT_DATA_DIR=/tmp/griot_data` isole les fichiers de travail en environnement cloud.
 
+## Licence
+
+Ce projet est distribué sous licence **Apache 2.0** — voir le fichier [`LICENSE`](LICENSE) (Copyright 2026 yann95609).
+
+> **Note sur les modèles et bibliothèques tierces :** les notebooks d'entraînement s'appuient sur le cœur d'Unsloth (Apache 2.0). Les modèles de base (ex. Qwen, Gemma, Llama) restent soumis à leurs licences respectives.
+
+
