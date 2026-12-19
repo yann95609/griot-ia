@@ -54,7 +54,9 @@ from griot_ia.project import (
     TrainingSettings,
     create_project,
     get_system_versions,
+    list_saved_projects,
     load_app_settings,
+    resolve_safe_project_dir,
     save_app_settings,
     save_env_credentials,
 )
@@ -62,6 +64,7 @@ from griot_ia.qa_dataset import (
     DatasetSplitError,
     QAItem,
     export_sft_jsonl,
+    load_qa_jsonl,
     propose_qa_from_documents,
     save_qa_jsonl,
     split_train_test,
@@ -555,6 +558,26 @@ def create_web_app(
                     overlap_lines=settings.overlap_lines,
                 )
                 save_qa_jsonl(proposals, project_dir / "qa_proposals.jsonl")
+                sources_meta = {
+                    "files": [
+                        {
+                            "name": doc.source,
+                            "removed_empty_lines": doc.removed_empty_lines,
+                            "removed_duplicate_lines": doc.removed_duplicate_lines,
+                        }
+                        for doc in ingest_report.documents
+                    ],
+                    "stats": {
+                        "documents_count": len(ingest_report.documents),
+                        "removed_empty_lines": ingest_report.total_removed_empty_lines,
+                        "removed_duplicate_lines": ingest_report.total_removed_duplicate_lines,
+                        "proposed_count": len(proposals),
+                    },
+                }
+                (project_dir / "sources_meta.json").write_text(
+                    json.dumps(sources_meta, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
+                )
                 estimate = estimate_steps_for_duration(cfg.duration_minutes)
             except SensitiveDataError as exc:
                 return JSONResponse({"ok": False, "message": str(exc), "sensitive": True}, status_code=400)
@@ -567,15 +590,98 @@ def create_web_app(
                 "project": cfg.to_dict(),
                 "project_dir": str(project_dir),
                 "estimate": asdict(estimate),
-                "stats": {
-                    "documents_count": len(ingest_report.documents),
-                    "removed_empty_lines": ingest_report.total_removed_empty_lines,
-                    "removed_duplicate_lines": ingest_report.total_removed_duplicate_lines,
-                    "proposed_count": len(proposals),
-                },
+                "sources": sources_meta["files"],
+                "stats": sources_meta["stats"],
                 "items": [item.to_dict() for item in proposals],
             }
         )
+
+    @app.get("/api/projects")
+    def get_projects() -> dict[str, Any]:
+        return {"ok": True, "projects": list_saved_projects(projects_dir)}
+
+    @app.get("/api/projects/{slug}")
+    def get_project_detail(slug: str) -> JSONResponse:
+        try:
+            project_dir = resolve_safe_project_dir(projects_dir, slug)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
+        meta_file = project_dir / "project.json"
+        if not meta_file.is_file():
+            return JSONResponse({"ok": False, "message": "Projet introuvable."}, status_code=404)
+
+        proj = json.loads(meta_file.read_text(encoding="utf-8"))
+        qa_file = project_dir / "qa_reviewed.jsonl"
+        if not qa_file.is_file():
+            qa_file = project_dir / "qa_proposals.jsonl"
+        items = load_qa_jsonl(qa_file) if qa_file.is_file() else []
+
+        sources_meta: dict[str, Any] = {"files": [], "stats": {}}
+        sources_file = project_dir / "sources_meta.json"
+        if sources_file.is_file():
+            try:
+                sources_meta = json.loads(sources_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                pass
+
+        train_count = (
+            len([l for l in (project_dir / "train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()])
+            if (project_dir / "train.jsonl").is_file()
+            else 0
+        )
+        test_count = (
+            len([l for l in (project_dir / "test.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()])
+            if (project_dir / "test.jsonl").is_file()
+            else 0
+        )
+        estimate = estimate_steps_for_duration(int(proj.get("duration_minutes", 15)))
+        return JSONResponse(
+            {
+                "ok": True,
+                "project": proj,
+                "project_dir": str(project_dir),
+                "estimate": asdict(estimate),
+                "sources": sources_meta.get("files", []),
+                "stats": sources_meta.get("stats", {}),
+                "items": [item.to_dict() for item in items],
+                "train_count": train_count,
+                "test_count": test_count,
+            }
+        )
+
+    @app.post("/api/projects/{slug}/qa")
+    def save_project_qa(slug: str, items: list[QAItemPayload]) -> JSONResponse:
+        try:
+            project_dir = resolve_safe_project_dir(projects_dir, slug)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+        if not project_dir.is_dir():
+            return JSONResponse({"ok": False, "message": "Projet introuvable."}, status_code=404)
+
+        qa_items = [
+            QAItem(
+                id=item.id,
+                question=item.question,
+                answer=item.answer,
+                source=item.source,
+                status=item.status if item.status in {"pending", "approved", "rejected"} else "pending",
+            )
+            for item in items
+        ]
+        save_qa_jsonl(qa_items, project_dir / "qa_reviewed.jsonl")
+        return JSONResponse({"ok": True, "saved_count": len(qa_items)})
+
+    @app.delete("/api/projects/{slug}")
+    def remove_project(slug: str) -> JSONResponse:
+        try:
+            project_dir = resolve_safe_project_dir(projects_dir, slug)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+        if not project_dir.is_dir():
+            return JSONResponse({"ok": False, "message": "Projet introuvable."}, status_code=404)
+        shutil.rmtree(project_dir)
+        return JSONResponse({"ok": True})
 
     @app.post("/api/qa/split")
     def split_dataset(payload: SplitPayload) -> JSONResponse:

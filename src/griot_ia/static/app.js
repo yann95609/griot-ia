@@ -8,10 +8,14 @@
   };
 
   const state = {
+    currentView: "projects",
+    mobilePane: "projects",
+    centerTab: "chat",
     duration: "Essai rapide (15 min)",
     files: [],
     qaItems: [],
     qaFilter: "all",
+    projectSlug: "",
     projectDir: "",
     kernelRef: "",
     chatMode: "training",
@@ -19,6 +23,7 @@
     appSettings: null,
     themeEpoch: 0,
     densityEpoch: 0,
+    saveQaTimer: null,
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -52,7 +57,7 @@
     return rem ? `${mins} min ${rem} s` : `${mins} min`;
   }
 
-  // Thème Kora & Densité (permanents via localStorage + data/settings.json)
+  // ==================== THÈME KORA PERMANENT ====================
   function resolveEffectiveTheme(choice) {
     if (choice === "system") {
       return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -71,9 +76,7 @@
         const data = await res.json();
         if (data.settings) state.appSettings = data.settings;
       }
-    } catch (_) {
-      // Conservation locale dans localStorage même si le réseau local est momentanément indisponible
-    }
+    } catch (_) {}
   }
 
   function applyTheme(choice, persist = false) {
@@ -121,26 +124,73 @@
     applyTheme(cur === "light" ? "dark" : "light", true);
   });
 
-  // Navigation entre étapes & Paramètres (desktop + barre basse mobile)
-  function goToStep(step) {
-    $$(".step-pill").forEach((b) => b.classList.toggle("active", b.dataset.step === step));
-    $$(".m-tab").forEach((b) => b.classList.toggle("active", b.dataset.step === step));
-    $("#btn-open-settings").classList.toggle("active", step === "settings");
-    $$(".view").forEach((v) => v.classList.toggle("active", v.id === `step-${step}`));
-    $("#main-container").classList.toggle("wide", step === "settings");
-    if (step === "settings") {
+  // ==================== NAVIGATION VUES & MOBILE ====================
+  function setMobileStudioPane(pane) {
+    state.mobilePane = pane;
+    const map = { sources: "#pane-sources", atelier: "#pane-atelier", qa: "#pane-qa" };
+    $$(".studio-col").forEach((col) => col.classList.remove("active-mobile-pane"));
+    const target = map[pane];
+    if (target) $(target).classList.add("active-mobile-pane");
+  }
+
+  function updateMobileTabbar() {
+    $$(".m-tab").forEach((btn) => {
+      const m = btn.dataset.mob;
+      if (state.currentView === "projects") {
+        btn.classList.toggle("active", m === "projects");
+      } else if (state.currentView === "studio") {
+        btn.classList.toggle("active", m === state.mobilePane);
+      } else {
+        btn.classList.remove("active");
+      }
+    });
+  }
+
+  function goToView(view, mobilePane = null) {
+    state.currentView = view;
+    $$(".step-pill").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+    if (view === "studio") {
+      setMobileStudioPane(mobilePane || (state.mobilePane === "projects" ? "sources" : state.mobilePane));
+    } else if (view === "projects") {
+      state.mobilePane = "projects";
+      loadProjectsList();
+    } else if (view === "settings") {
       loadFullSettings();
     }
+    updateMobileTabbar();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  $$(".step-pill").forEach((b) => b.addEventListener("click", () => goToStep(b.dataset.step)));
-  $$(".m-tab").forEach((b) => b.addEventListener("click", () => goToStep(b.dataset.step)));
-  $("#btn-open-settings").addEventListener("click", () => goToStep("settings"));
-  $$("[data-go]").forEach((b) => b.addEventListener("click", () => goToStep(b.dataset.go)));
+  function switchCenterTab(tab) {
+    state.centerTab = tab;
+    $$(".center-tab").forEach((b) => b.classList.toggle("active", b.dataset.ctab === tab));
+    $$(".center-pane").forEach((p) => p.classList.toggle("active", p.id === `cpane-${tab}`));
+  }
+
+  $$(".step-pill").forEach((b) => b.addEventListener("click", () => goToView(b.dataset.view)));
+  $$(".center-tab").forEach((b) => b.addEventListener("click", () => switchCenterTab(b.dataset.ctab)));
+  $("#btn-open-settings").addEventListener("click", () => goToView("settings"));
   $("#brand-home").addEventListener("click", (e) => {
     e.preventDefault();
-    goToStep("conn");
+    goToView("projects");
+  });
+
+  $$(".m-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.mob;
+      if (m === "projects") {
+        goToView("projects");
+      } else {
+        goToView("studio", m);
+      }
+    });
+  });
+
+  $("#btn-goto-account").addEventListener("click", () => {
+    goToView("settings");
+    $$(".settings-tab").forEach((t) => t.classList.toggle("active", t.dataset.stab === "account"));
+    $$(".settings-pane").forEach((p) => p.classList.toggle("active", p.id === "spane-account"));
   });
 
   // Sous-navigation des Paramètres
@@ -163,24 +213,166 @@
     });
   });
 
-  // Connexions (vue rapide + paramètres)
-  function renderConnections(data) {
-    const kBadge = $("#pill-kaggle");
-    kBadge.textContent = data.kaggle_ready ? "Prêt" : "À configurer";
-    kBadge.className = `badge ${data.kaggle_ready ? "badge-ok" : ""}`;
-    $("#lbl-kaggle-user").textContent = data.kaggle_username || "Non configuré";
+  // ==================== PROJETS (CARNETS NOTEBOOKLM) ====================
+  async function loadProjectsList() {
+    const grid = $("#projects-grid");
+    try {
+      const res = await fetch("/api/projects");
+      const data = await res.json();
+      const projects = data.projects || [];
+      if (!projects.length) {
+        grid.innerHTML = `
+          <div class="empty-card" style="grid-column: 1 / -1;">
+            <strong>Aucun projet enregistré pour l’instant.</strong><br/>
+            Cliquez sur <strong>+ Nouveau projet</strong> ou <strong>Essayer la démo Cybersécurité</strong> pour commencer en 10 secondes.
+          </div>
+        `;
+        return;
+      }
 
-    const hBadge = $("#pill-hf");
-    hBadge.textContent = data.hf_ready ? "Connecté" : "Optionnel";
-    hBadge.className = `badge ${data.hf_ready ? "badge-ok" : "badge-muted"}`;
-    $("#lbl-hf-repo").textContent = data.hf_repo || "Non configuré";
+      grid.innerHTML = "";
+      projects.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "project-card";
+        card.innerHTML = `
+          <div class="project-card-top">
+            <h3>${esc(p.name)}</h3>
+            <span class="badge badge-muted">${esc(p.duration_minutes)} min</span>
+          </div>
+          <p class="project-card-domain">${esc(p.domain)}</p>
+          <div class="project-meta-pills">
+            <span class="badge badge-muted">${p.sources_count || 0} source(s)</span>
+            <span class="badge ${p.qa_count ? "badge-ok" : "badge-muted"}">${p.qa_count} Q/R</span>
+            ${p.test_count ? `<span class="badge badge-ok">${p.train_count} train / ${p.test_count} test</span>` : ""}
+          </div>
+          <div class="project-card-actions">
+            <button type="button" class="btn btn-primary btn-sm btn-open-proj">Ouvrir l’atelier</button>
+            <button type="button" class="btn btn-outline btn-sm btn-del-proj">Supprimer</button>
+          </div>
+        `;
+        card.querySelector(".btn-open-proj").addEventListener("click", () => openProject(p.slug));
+        card.querySelector(".btn-del-proj").addEventListener("click", async () => {
+          await fetch(`/api/projects/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
+          toast(`Projet « ${p.name} » supprimé`);
+          loadProjectsList();
+        });
+        grid.appendChild(card);
+      });
+    } catch (_) {
+      grid.innerHTML = `<div class="empty-card">Impossible de charger les projets.</div>`;
+    }
+  }
+
+  async function openProject(slug) {
+    const res = await fetch(`/api/projects/${encodeURIComponent(slug)}`);
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      toast(data.message || "Projet introuvable");
+      return;
+    }
+
+    const proj = data.project;
+    state.projectSlug = proj.slug;
+    state.projectDir = data.project_dir;
+    state.qaItems = data.items || [];
+    state.files = [];
+
+    $("#in-proj-name").value = proj.name;
+    $("#in-proj-domain").value = proj.domain;
+    $("#nav-project-title").textContent = proj.name;
+
+    if (proj.settings) {
+      $("#in-model-name").value = proj.settings.model_name;
+      $("#in-custom-mins").value = proj.duration_minutes;
+      $("#in-est-mins").value = proj.duration_minutes;
+      $("#in-seed").value = proj.seed;
+      $("#in-max-seq").value = String(proj.settings.max_seq_length);
+      $("#in-lora-r").value = String(proj.settings.lora_r);
+      $("#in-lora-alpha").value = proj.settings.lora_alpha;
+      $("#in-lr").value = String(proj.settings.learning_rate);
+      $("#in-batch-size").value = String(proj.settings.batch_size);
+      $("#in-ckpt-every").value = proj.settings.checkpoint_every_steps;
+      $("#in-chunk-chars").value = proj.settings.max_chunk_chars;
+      $("#in-overlap").value = proj.settings.overlap_lines;
+      $("#in-sys-prompt").value = proj.settings.system_prompt;
+      $("#in-custom-script").value = proj.settings.custom_script_path || "";
+    }
+
+    renderSavedSources(data.sources || []);
+    if (data.estimate) {
+      $("#m-step").textContent = `0 / ~${data.estimate.estimated_steps}`;
+      $("#m-remaining").textContent = `~${data.estimate.training_budget_minutes} min`;
+    }
+    if (data.train_count || data.test_count) {
+      showNotice(
+        $("#split-feedback"),
+        `Jeux prêts : ${data.train_count} entraînement, ${data.test_count} test.`,
+        "ok"
+      );
+    } else {
+      showNotice($("#split-feedback"), "");
+    }
+
+    renderFileChips();
+    renderQAList();
+    goToView("studio", state.qaItems.length ? "atelier" : "sources");
+    toast(`Projet « ${proj.name} » ouvert`);
+  }
+
+  function renderSavedSources(sources) {
+    const box = $("#saved-sources-box");
+    const list = $("#saved-sources-list");
+    if (!sources.length) {
+      box.hidden = true;
+      list.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    list.innerHTML = sources
+      .map(
+        (s) =>
+          `<li><span>📄 ${esc(s.name)}</span><span class="muted">-${s.removed_duplicate_lines || 0} doubl.</span></li>`
+      )
+      .join("");
+  }
+
+  $("#btn-new-project").addEventListener("click", () => {
+    state.projectSlug = "";
+    state.projectDir = "";
+    state.qaItems = [];
+    state.files = [];
+    $("#in-proj-name").value = "Nouveau domaine";
+    $("#in-proj-domain").value = "";
+    $("#nav-project-title").textContent = "Nouveau projet";
+    renderSavedSources([]);
+    renderFileChips();
+    renderQAList();
+    showNotice($("#docs-feedback"), "");
+    $("#docs-kpis").hidden = true;
+    showNotice($("#split-feedback"), "");
+    goToView("studio", "sources");
+  });
+
+  $("#btn-quick-demo").addEventListener("click", async () => {
+    $("#in-proj-name").value = "Sensibilisation cybersécurité";
+    $("#in-proj-domain").value = "Sensibilisation aux bonnes pratiques de cybersécurité";
+    goToView("studio", "sources");
+    await submitPrepare(true);
+    if (state.qaItems.length) {
+      setMobileStudioPane("qa");
+      updateMobileTabbar();
+    }
+  });
+
+  // ==================== CONNEXIONS & PARAMÈTRES ====================
+  function renderConnections(data) {
+    $("#kaggle-setup-callout").hidden = Boolean(data.kaggle_ready);
 
     const chip = $("#nav-kaggle-chip");
     chip.innerHTML = data.kaggle_ready
       ? `<span class="dot dot-ok"></span><span>${esc(data.kaggle_username)}</span>`
       : `<span class="dot dot-warn"></span><span>Kaggle</span>`;
 
-    // Synchro avec la section Paramètres -> Compte
     if ($("#set-lbl-kaggle")) {
       $("#set-lbl-kaggle").textContent = data.kaggle_username || "Non configuré";
       const sbk = $("#set-badge-kaggle");
@@ -199,11 +391,6 @@
         $("#set-hf-repo").value = data.hf_repo;
       }
     }
-  }
-
-  async function loadConnections() {
-    const res = await fetch("/api/connections");
-    renderConnections(await res.json());
   }
 
   async function saveCredentials(payload, noticeEl) {
@@ -229,39 +416,14 @@
     }
   }
 
-  $("#btn-save-conn").addEventListener("click", () => {
-    saveCredentials(
-      {
-        kaggle_username: $("#in-kaggle-user").value,
-        kaggle_api_token: $("#in-kaggle-token").value,
-        hf_token: $("#in-hf-token").value,
-        hf_repo: $("#in-hf-repo").value,
-      },
-      $("#conn-feedback")
-    );
-  });
-
-  $("#btn-test-conn").addEventListener("click", () =>
-    testEndpoint("/api/connections/test-kaggle", $("#btn-test-conn"), $("#conn-feedback"))
-  );
-  $("#btn-test-hf").addEventListener("click", () =>
-    testEndpoint("/api/connections/test-hf", $("#btn-test-hf"), $("#conn-feedback"))
-  );
-
-  // Paramètres complets : chargement, application, sauvegarde, reset
   function populateSettingsUI(data, loadedThemeEpoch, loadedDensityEpoch) {
     const s = data.settings;
     state.appSettings = s;
 
     renderConnections(data.connections);
-    if (loadedThemeEpoch === state.themeEpoch) {
-      applyTheme(s.theme, false);
-    }
-    if (loadedDensityEpoch === state.densityEpoch) {
-      applyDensity(s.density, false);
-    }
+    if (loadedThemeEpoch === state.themeEpoch) applyTheme(s.theme, false);
+    if (loadedDensityEpoch === state.densityEpoch) applyDensity(s.density, false);
 
-    // Onglet Kaggle & Reprise
     $("#set-kaggle-slug").value = s.kaggle_kernel_slug;
     $("#set-poll-sec").value = s.poll_interval_seconds;
     $("#set-max-retries").value = s.max_network_retries;
@@ -272,7 +434,6 @@
     $("#set-auto-resume").checked = s.auto_resume_from_checkpoint;
     $("#set-clean-stop").checked = s.clean_stop_on_limit;
 
-    // Onglet Modèle, LoRA & Données
     const td = s.training_defaults;
     $("#set-def-model").value = td.model_name;
     $("#set-def-duration").value = s.default_duration_preset;
@@ -293,7 +454,6 @@
     $("#set-dev-mode").checked = s.developer_mode_enabled;
     $("#set-def-custom-script").value = td.custom_script_path || "";
 
-    // Onglet Mode Mémoire & API fermée
     $("#set-closed-provider").value = s.closed_provider;
     $("#set-closed-model").value = s.closed_model_name;
     $("#set-closed-url").value = s.closed_base_url;
@@ -302,12 +462,10 @@
     $("#set-mem-keep").value = s.memory_keep_recent;
     $("#set-mem-auto").checked = s.memory_auto_summarize;
 
-    // Onglet Confidentialité
     $("#set-reject-pii").checked = s.reject_sensitive_by_default;
     $("#set-req-consent").checked = s.require_cloud_consent;
     $("#set-private-data").checked = s.keep_datasets_private;
 
-    // Onglet Apparence & Système
     $("#set-theme").value = s.theme;
     $("#set-density").value = s.density;
     $("#set-lang").value = s.language;
@@ -315,40 +473,41 @@
 
     const vers = data.system?.versions || {};
     const paths = data.system?.paths || {};
-    const verCards = Object.entries(vers).map(
-      ([k, v]) => `<div class="system-item"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`
-    ).join("");
+    const verCards = Object.entries(vers)
+      .map(([k, v]) => `<div class="system-item"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`)
+      .join("");
     $("#set-system-info").innerHTML = `
-      <strong>Diagnostic &amp; Reproductibilité</strong> (${data.system?.projects_count || 0} projet(s) local/locaux)
+      <strong>Diagnostic &amp; Reproductibilité</strong> (${data.system?.projects_count || 0} projet(s))
       <div class="system-grid">${verCards}</div>
-      <div class="muted" style="margin-top:10px;font-size:12px;">
+      <div class="muted" style="margin-top:8px;font-size:12px;">
         Mémoire : <code>${esc(paths.memory_file)}</code> • Projets : <code>${esc(paths.projects_dir)}</code>
       </div>
     `;
 
-    // Propagation vers les écrans du workflow
-    $("#in-model-name").value = td.model_name;
-    $("#in-seed").value = s.default_seed;
-    $("#in-max-seq").value = String(td.max_seq_length);
-    $("#in-lora-r").value = String(td.lora_r);
-    $("#in-lora-alpha").value = td.lora_alpha;
-    $("#in-lr").value = String(td.learning_rate);
-    $("#in-batch-size").value = String(td.batch_size);
-    $("#in-ckpt-every").value = td.checkpoint_every_steps;
-    $("#in-chunk-chars").value = td.max_chunk_chars;
-    $("#in-overlap").value = td.overlap_lines;
-    $("#in-sys-prompt").value = td.system_prompt;
-    $("#in-custom-script").value = td.custom_script_path || "";
-    $("#in-test-pct").value = s.default_test_percent;
-    updateSplitVisual(s.default_test_percent);
+    if (!state.projectSlug) {
+      $("#in-model-name").value = td.model_name;
+      $("#in-seed").value = s.default_seed;
+      $("#in-max-seq").value = String(td.max_seq_length);
+      $("#in-lora-r").value = String(td.lora_r);
+      $("#in-lora-alpha").value = td.lora_alpha;
+      $("#in-lr").value = String(td.learning_rate);
+      $("#in-batch-size").value = String(td.batch_size);
+      $("#in-ckpt-every").value = td.checkpoint_every_steps;
+      $("#in-chunk-chars").value = td.max_chunk_chars;
+      $("#in-overlap").value = td.overlap_lines;
+      $("#in-sys-prompt").value = td.system_prompt;
+      $("#in-custom-script").value = td.custom_script_path || "";
+      $("#in-test-pct").value = s.default_test_percent;
+      updateSplitVisual(s.default_test_percent);
+    }
   }
 
   async function loadFullSettings() {
     const tEpoch = state.themeEpoch;
     const dEpoch = state.densityEpoch;
     const res = await fetch("/api/settings");
-    const data = await res.json();
-    populateSettingsUI(data, tEpoch, dEpoch);
+    if (!res.ok) return;
+    populateSettingsUI(await res.json(), tEpoch, dEpoch);
   }
 
   function collectSettingsPayload() {
@@ -401,9 +560,7 @@
 
   $("#set-closed-provider").addEventListener("change", (e) => {
     const baseUrl = PROVIDER_URLS[e.target.value];
-    if (baseUrl !== undefined && baseUrl !== "") {
-      $("#set-closed-url").value = baseUrl;
-    }
+    if (baseUrl) $("#set-closed-url").value = baseUrl;
   });
 
   $("#set-theme").addEventListener("change", (e) => applyTheme(e.target.value, true));
@@ -461,7 +618,7 @@
     toast("Paramètres réinitialisés");
   });
 
-  // Durées & fichiers
+  // ==================== SOURCES & PRÉPARATION ====================
   $$(".segment").forEach((seg) => {
     seg.addEventListener("click", () => {
       $$(".segment").forEach((s) => s.classList.remove("active"));
@@ -555,31 +712,33 @@
       if (!data.ok) {
         showNotice($("#docs-feedback"), data.message, "err");
         $("#docs-kpis").hidden = true;
-        $("#docs-next").hidden = true;
         return;
       }
 
-      state.qaItems = data.items;
+      state.projectSlug = data.project.slug;
       state.projectDir = data.project_dir;
+      state.qaItems = data.items;
+      $("#nav-project-title").textContent = data.project.name;
+      renderSavedSources(data.sources || []);
+
       if (data.estimate) {
         $("#m-step").textContent = `0 / ~${data.estimate.estimated_steps}`;
         $("#m-remaining").textContent = `~${data.estimate.training_budget_minutes} min`;
       }
       showNotice(
         $("#docs-feedback"),
-        `Projet « ${data.project.name} » prêt (${data.project.settings.model_name}, graine ${data.project.seed}).`,
+        `${data.stats.proposed_count} Q/R générées depuis ${data.stats.documents_count} source(s).`,
         "ok"
       );
       $("#docs-kpis").hidden = false;
       $("#docs-kpis").innerHTML = `
-        <div class="metric-box"><div class="metric-k">Documents</div><div class="metric-v">${data.stats.documents_count}</div></div>
-        <div class="metric-box"><div class="metric-k">Lignes vides</div><div class="metric-v">-${data.stats.removed_empty_lines}</div></div>
+        <div class="metric-box"><div class="metric-k">Sources</div><div class="metric-v">${data.stats.documents_count}</div></div>
         <div class="metric-box"><div class="metric-k">Doublons</div><div class="metric-v">-${data.stats.removed_duplicate_lines}</div></div>
-        <div class="metric-box"><div class="metric-k">Questions</div><div class="metric-v">${data.stats.proposed_count}</div></div>
+        <div class="metric-box"><div class="metric-k">Vides</div><div class="metric-v">-${data.stats.removed_empty_lines}</div></div>
+        <div class="metric-box"><div class="metric-k">Q/R</div><div class="metric-v">${data.stats.proposed_count}</div></div>
       `;
-      $("#docs-next").hidden = false;
       renderQAList();
-      toast(`${data.stats.proposed_count} questions proposées`);
+      toast(`${data.stats.proposed_count} questions prêtes dans le Studio`);
     } finally {
       btn.disabled = false;
     }
@@ -588,7 +747,21 @@
   $("#btn-prepare-project").addEventListener("click", () => submitPrepare(false));
   $("#btn-demo-prepare").addEventListener("click", () => submitPrepare(true));
 
-  // Validation Q/R
+  // ==================== VALIDATION Q/R + SAUVEGARDE AUTO ====================
+  function scheduleSaveQA() {
+    if (!state.projectSlug) return;
+    clearTimeout(state.saveQaTimer);
+    state.saveQaTimer = setTimeout(async () => {
+      try {
+        await fetch(`/api/projects/${encodeURIComponent(state.projectSlug)}/qa`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.qaItems),
+        });
+      } catch (_) {}
+    }, 350);
+  }
+
   function updateQACounts() {
     const total = state.qaItems.length;
     const pending = state.qaItems.filter((i) => i.status === "pending").length;
@@ -614,7 +787,7 @@
     const container = $("#qa-list");
     const filtered = state.qaItems.filter((it) => state.qaFilter === "all" || it.status === state.qaFilter);
     if (!filtered.length) {
-      container.innerHTML = `<div class="empty-card">Aucune question dans cette vue.</div>`;
+      container.innerHTML = `<div class="empty-card">Aucune Q/R dans cette vue.</div>`;
       return;
     }
 
@@ -623,13 +796,13 @@
       const card = document.createElement("div");
       card.className = `qa-item is-${item.status}`;
       const badgeClass = item.status === "approved" ? "badge-ok" : (item.status === "rejected" ? "badge-err" : "");
-      const badgeText = item.status === "approved" ? "Approuvée" : (item.status === "rejected" ? "Écartée" : "À relire");
+      const badgeText = item.status === "approved" ? "OK" : (item.status === "rejected" ? "Écartée" : "À relire");
 
       card.innerHTML = `
         <div class="qa-item-head">
           <div class="qa-item-meta">
             <strong>${esc(item.id)}</strong>
-            <span>${esc(item.source || "document")}</span>
+            <span>${esc(item.source || "doc")}</span>
             <span class="badge ${badgeClass}">${badgeText}</span>
           </div>
           <div class="btn-bar btn-bar-inline" style="margin-top:0;">
@@ -640,14 +813,22 @@
         <input type="text" class="qa-q" value="${esc(item.question)}" />
         <textarea rows="2" class="qa-a">${esc(item.answer)}</textarea>
       `;
-      card.querySelector(".qa-q").addEventListener("input", (e) => { item.question = e.target.value; });
-      card.querySelector(".qa-a").addEventListener("input", (e) => { item.answer = e.target.value; });
+      card.querySelector(".qa-q").addEventListener("input", (e) => {
+        item.question = e.target.value;
+        scheduleSaveQA();
+      });
+      card.querySelector(".qa-a").addEventListener("input", (e) => {
+        item.answer = e.target.value;
+        scheduleSaveQA();
+      });
       card.querySelector(".btn-approve").addEventListener("click", () => {
         item.status = "approved";
+        scheduleSaveQA();
         renderQAList();
       });
       card.querySelector(".btn-reject").addEventListener("click", () => {
         item.status = "rejected";
+        scheduleSaveQA();
         renderQAList();
       });
       container.appendChild(card);
@@ -665,6 +846,7 @@
 
   $("#btn-approve-all").addEventListener("click", () => {
     state.qaItems.forEach((it) => { it.status = "approved"; });
+    scheduleSaveQA();
     renderQAList();
     toast("Toutes les questions approuvées");
   });
@@ -691,8 +873,9 @@
     $("#in-manual-q").value = "";
     $("#in-manual-a").value = "";
     $("#add-qa-box").hidden = true;
+    scheduleSaveQA();
     renderQAList();
-    toast("Question ajoutée");
+    toast("Question ajoutée et approuvée");
   });
 
   function updateSplitVisual(testPct) {
@@ -706,7 +889,7 @@
 
   $("#in-test-pct").addEventListener("input", (e) => updateSplitVisual(e.target.value));
 
-  $("#btn-build-split").addEventListener("click", async () => {
+  async function runSplit() {
     const res = await fetch("/api/qa/split", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -721,19 +904,51 @@
     const data = await res.json();
     if (!data.ok) {
       showNotice($("#split-feedback"), data.message, "err");
-      return;
+      return false;
     }
-    const extra = data.meets_recette_50
-      ? "Critère recette ≥ 50 questions atteint."
-      : `Visez ≥ 50 questions relues pour la recette finale (${data.test_count} actuellement).`;
     showNotice(
       $("#split-feedback"),
-      `Prêt (graine ${data.seed}) : ${data.train_count} pour l’entraînement (${data.train_file}), ${data.test_count} pour le test (${data.test_file}). ${extra}`,
+      `Prêt : ${data.train_count} apprentissage, ${data.test_count} test réservé.`,
       "ok"
     );
+    return true;
+  }
+
+  $("#btn-build-split").addEventListener("click", runSplit);
+
+  // ==================== ORCHESTRATION 1-CLIC & KAGGLE ====================
+  async function launchKaggleTraining() {
+    const res = await fetch("/api/kaggle/launch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project_dir: state.projectDir || "" }),
+    });
+    const data = await res.json();
+    if (data.kernel_ref) state.kernelRef = data.kernel_ref;
+    showNotice($("#kaggle-feedback"), data.message, data.ok ? "ok" : "warn");
+    return data.ok;
+  }
+
+  $("#btn-quick-train").addEventListener("click", async () => {
+    if (!state.qaItems.length) {
+      toast("Ajoutez d’abord des sources à gauche");
+      goToView("studio", "sources");
+      return;
+    }
+    if (!state.qaItems.some((i) => i.status === "approved")) {
+      state.qaItems.forEach((it) => { it.status = "approved"; });
+      renderQAList();
+    }
+    const splitOk = await runSplit();
+    if (!splitOk) {
+      goToView("studio", "qa");
+      return;
+    }
+    switchCenterTab("train");
+    goToView("studio", "atelier");
+    await launchKaggleTraining();
   });
 
-  // Estimation durée / étapes (F5)
   async function recalculateEstimate() {
     const mins = Number($("#in-est-mins").value || 15);
     const sps = Number($("#in-est-sps").value || 4.5);
@@ -756,19 +971,11 @@
     toast("Estimation mise à jour");
   });
 
-  // Kaggle & Suivi Hugging Face
   $("#btn-kaggle-launch").addEventListener("click", async () => {
     const btn = $("#btn-kaggle-launch");
     btn.disabled = true;
     try {
-      const res = await fetch("/api/kaggle/launch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ project_dir: state.projectDir || "" }),
-      });
-      const data = await res.json();
-      if (data.kernel_ref) state.kernelRef = data.kernel_ref;
-      showNotice($("#kaggle-feedback"), data.message, data.ok ? "ok" : "warn");
+      await launchKaggleTraining();
     } finally {
       btn.disabled = false;
     }
@@ -799,7 +1006,7 @@
       $("#train-progress-pct").textContent = `${pct} %`;
       $("#train-progress-bar").style.width = `${pct}%`;
     }
-    const ckpts = data.checkpoints?.length ? `Points de contrôle : ${data.checkpoints.join(", ")}` : "Aucun point de contrôle distant pour l'instant.";
+    const ckpts = data.checkpoints?.length ? `Checkpoints : ${data.checkpoints.join(", ")}` : "Aucun checkpoint distant.";
     showNotice($("#kaggle-feedback"), ckpts, "ok");
   });
 
@@ -813,17 +1020,21 @@
     showNotice($("#kaggle-feedback"), data.message, data.ok ? "ok" : "err");
     if (data.ok) {
       await loadDemoEvaluation();
+      switchCenterTab("proof");
     }
   });
 
-  // Évaluation avant/après (F10)
+  // ==================== PREUVE AVANT / APRÈS ====================
   async function loadDemoEvaluation() {
     const thresholdPct = state.appSettings?.eval_pass_threshold_pct ?? 40;
     const minGain = state.appSettings?.eval_min_gain_pct ?? 1.0;
     const res = await fetch(`/api/evaluation/demo?pass_threshold=${thresholdPct / 100.0}&min_gain_pct=${minGain}`);
+    if (!res.ok) return;
     const r = await res.json();
     const tone = r.verdict === "amelioration" ? "ok" : (r.verdict === "degradation" ? "err" : "warn");
-    const cards = r.examples.map((ex) => `
+    const cards = r.examples
+      .map(
+        (ex) => `
       <div class="eval-card">
         <div class="qa-item-head" style="margin-bottom:0;">
           <strong>${esc(ex.question)}</strong>
@@ -840,13 +1051,15 @@
           </div>
         </div>
       </div>
-    `).join("");
+    `
+      )
+      .join("");
 
     $("#eval-container").innerHTML = `
       <div class="notice ${tone}" style="margin-top:0;">${esc(r.headline)}</div>
       <div class="metrics-row">
-        <div class="metric-box"><div class="metric-k">Score avant</div><div class="metric-v">${r.before_score_pct} %</div></div>
-        <div class="metric-box"><div class="metric-k">Score après</div><div class="metric-v">${r.after_score_pct} %</div></div>
+        <div class="metric-box"><div class="metric-k">Avant</div><div class="metric-v">${r.before_score_pct} %</div></div>
+        <div class="metric-box"><div class="metric-k">Après</div><div class="metric-v">${r.after_score_pct} %</div></div>
         <div class="metric-box"><div class="metric-k">Écart</div><div class="metric-v">${r.delta_pct >= 0 ? "+" : ""}${r.delta_pct} pts</div></div>
         <div class="metric-box"><div class="metric-k">Réussite</div><div class="metric-v">${r.after_pass_rate_pct} %</div></div>
       </div>
@@ -856,9 +1069,10 @@
 
   $("#btn-load-eval").addEventListener("click", loadDemoEvaluation);
 
-  // Mode Mémoire (memory.md) & Assistant (F12, F13, F15)
+  // ==================== CHAT & MÉMOIRE ====================
   async function loadMemory() {
     const res = await fetch("/api/memory");
+    if (!res.ok) return;
     const data = await res.json();
     $("#lbl-mem-count").textContent = `${data.validated_count}/${data.total}`;
 
@@ -872,21 +1086,24 @@
 
     const list = $("#memory-list");
     if (!data.entries.length) {
-      list.innerHTML = `<div class="empty-card">Aucune entrée dans memory.md pour l'instant. Utilisez « Corriger dans memory.md » dans le chat.</div>`;
+      list.innerHTML = `<div class="empty-card">Aucune entrée dans memory.md. Cliquez sur « Corriger dans memory.md » sous une réponse.</div>`;
       return;
     }
 
     list.innerHTML = "";
-    data.entries.slice().reverse().forEach((entry) => {
-      const card = document.createElement("div");
-      const cls = entry.status === "validée" ? "is-approved" : (entry.status === "rejetée" ? "is-rejected" : "is-pending");
-      const badgeCls = entry.status === "validée" ? "badge-ok" : (entry.status === "rejetée" ? "badge-err" : "");
-      card.className = `qa-item ${cls}`;
-      card.innerHTML = `
+    data.entries
+      .slice()
+      .reverse()
+      .forEach((entry) => {
+        const card = document.createElement("div");
+        const cls = entry.status === "validée" ? "is-approved" : (entry.status === "rejetée" ? "is-rejected" : "is-pending");
+        const badgeCls = entry.status === "validée" ? "badge-ok" : (entry.status === "rejetée" ? "badge-err" : "");
+        card.className = `qa-item ${cls}`;
+        card.innerHTML = `
         <div class="qa-item-head">
           <div class="qa-item-meta">
             <strong>${esc(entry.entry_id)}</strong>
-            <span>${esc(entry.date)} • ${esc(entry.source)}</span>
+            <span>${esc(entry.date)}</span>
             <span class="badge ${badgeCls}">${esc(entry.status)}</span>
           </div>
           <div class="btn-bar btn-bar-inline" style="margin-top:0;">
@@ -894,28 +1111,28 @@
             <button type="button" class="btn btn-outline btn-sm btn-mem-no">Rejeter</button>
           </div>
         </div>
-        <div class="muted" style="margin-bottom:4px;"><strong>Question :</strong> ${esc(entry.question)}</div>
-        <div><strong>Correction :</strong> ${esc(entry.correction)}</div>
+        <div class="muted" style="margin-bottom:4px;"><strong>Q :</strong> ${esc(entry.question)}</div>
+        <div style="font-size:12.5px;"><strong>Correction :</strong> ${esc(entry.correction)}</div>
       `;
-      card.querySelector(".btn-mem-ok").addEventListener("click", async () => {
-        await fetch(`/api/memory/${entry.entry_id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "validée" }),
+        card.querySelector(".btn-mem-ok").addEventListener("click", async () => {
+          await fetch(`/api/memory/${entry.entry_id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "validée" }),
+          });
+          loadMemory();
+          toast("Entrée validée dans memory.md");
         });
-        loadMemory();
-        toast("Entrée validée dans memory.md");
-      });
-      card.querySelector(".btn-mem-no").addEventListener("click", async () => {
-        await fetch(`/api/memory/${entry.entry_id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "rejetée" }),
+        card.querySelector(".btn-mem-no").addEventListener("click", async () => {
+          await fetch(`/api/memory/${entry.entry_id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "rejetée" }),
+          });
+          loadMemory();
         });
-        loadMemory();
+        list.appendChild(card);
       });
-      list.appendChild(card);
-    });
   }
 
   $("#btn-toggle-memory").addEventListener("click", () => {
@@ -928,7 +1145,7 @@
     const res = await fetch("/api/memory/summarize", { method: "POST" });
     const data = await res.json();
     loadMemory();
-    toast(data.compacted ? `Mémoire résumée (${data.archived_count} entrées archivées)` : "Fichier encore court, aucun résumé nécessaire");
+    toast(data.compacted ? `Mémoire résumée (${data.archived_count} archivées)` : "Aucun résumé nécessaire");
   });
 
   $$("#chat-mode-tabs .filter-tab").forEach((btn) => {
@@ -936,7 +1153,7 @@
       $$("#chat-mode-tabs .filter-tab").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.chatMode = btn.dataset.mode;
-      toast(state.chatMode === "memory" ? "Mode Mémoire activé" : "Mode Entraînement activé");
+      toast(state.chatMode === "memory" ? "Mode Mémoire activé" : "Mode Base entraînée activé");
     });
   });
 
@@ -1000,7 +1217,7 @@
     $("#correction-drawer").hidden = true;
     state.pendingCorrection = null;
     loadMemory();
-    toast("Correction validée dans memory.md — rejouez la question pour vérifier");
+    toast("Correction validée dans memory.md");
   });
 
   $("#btn-cancel-corr").addEventListener("click", () => {
@@ -1017,7 +1234,9 @@
     card.addEventListener("click", () => sendChat(card.dataset.prompt));
   });
 
+  // ==================== INITIALISATION ====================
   loadFullSettings();
+  loadProjectsList();
   loadDemoEvaluation();
   loadMemory();
   recalculateEstimate();

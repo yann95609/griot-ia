@@ -57,7 +57,7 @@ def test_protected_web_app_blocks_without_code_and_unlocks_on_login(tmp_path: Pa
 
     home_unlocked = client.get("/")
     assert home_unlocked.status_code == 200
-    assert "Valider" in home_unlocked.text
+    assert "Atelier Studio" in home_unlocked.text
 
     settings_resp = client.get("/api/settings")
     assert settings_resp.status_code == 200

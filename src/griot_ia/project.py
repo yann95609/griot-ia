@@ -277,6 +277,70 @@ def create_project(
     return cfg, project_dir
 
 
+def _count_jsonl_lines(path: Path) -> int:
+    if not path.is_file():
+        return 0
+    return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+
+
+def list_saved_projects(projects_root: Path) -> list[dict]:
+    """Liste les projets enregistrés localement, du plus récent au plus ancien."""
+    if not projects_root.is_dir():
+        return []
+
+    summaries: list[dict] = []
+    for folder in projects_root.iterdir():
+        if not folder.is_dir():
+            continue
+        meta_file = folder / "project.json"
+        if not meta_file.is_file():
+            continue
+        try:
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+        qa_file = folder / "qa_reviewed.jsonl"
+        if not qa_file.is_file():
+            qa_file = folder / "qa_proposals.jsonl"
+        sources_file = folder / "sources_meta.json"
+        sources_count = 0
+        if sources_file.is_file():
+            try:
+                sources_count = len(json.loads(sources_file.read_text(encoding="utf-8")).get("files", []))
+            except (OSError, json.JSONDecodeError):
+                pass
+
+        summaries.append(
+            {
+                "slug": folder.name,
+                "name": str(meta.get("name", folder.name)),
+                "domain": str(meta.get("domain", "")),
+                "duration_preset": str(meta.get("duration_preset", "Essai rapide (15 min)")),
+                "duration_minutes": int(meta.get("duration_minutes", 15)),
+                "created_at": str(meta.get("created_at", "")),
+                "qa_count": _count_jsonl_lines(qa_file),
+                "train_count": _count_jsonl_lines(folder / "train.jsonl"),
+                "test_count": _count_jsonl_lines(folder / "test.jsonl"),
+                "sources_count": sources_count,
+                "project_dir": str(folder),
+            }
+        )
+
+    summaries.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+    return summaries
+
+
+def resolve_safe_project_dir(projects_root: Path, slug: str) -> Path:
+    """Résout un dossier projet de manière sûre sans traversal de chemin."""
+    clean_slug = slugify_project(slug)
+    root_resolved = projects_root.resolve()
+    target = (root_resolved / clean_slug).resolve()
+    if target == root_resolved or not target.is_relative_to(root_resolved):
+        raise ValueError("Identifiant de projet invalide.")
+    return target
+
+
 def save_env_credentials(
     env_path: Path,
     kaggle_username: str = "",

@@ -133,6 +133,30 @@ def test_web_app_full_local_workflow(tmp_path: Path, monkeypatch):
     assert (Path(prep_data["project_dir"]) / "train.jsonl").is_file()
     assert (Path(prep_data["project_dir"]) / "test.jsonl").is_file()
 
+    # Vérifie le listing et la reprise multi-projets (façon NotebookLM)
+    list_resp = client.get("/api/projects")
+    assert list_resp.status_code == 200
+    projects = list_resp.json()["projects"]
+    assert len(projects) == 1
+    slug = projects[0]["slug"]
+    assert projects[0]["sources_count"] == 3
+
+    detail_resp = client.get(f"/api/projects/{slug}")
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["train_count"] == split_data["train_count"]
+
+    # Sauvegarde auto des Q/R éditées
+    items[0]["question"] = "Question mise à jour ?"
+    save_qa_resp = client.post(f"/api/projects/{slug}/qa", json=items)
+    assert save_qa_resp.status_code == 200
+    reloaded = client.get(f"/api/projects/{slug}").json()["items"]
+    assert reloaded[0]["question"] == "Question mise à jour ?"
+
+    # Suppression d'un projet
+    del_resp = client.delete(f"/api/projects/{slug}")
+    assert del_resp.status_code == 200
+    assert client.get("/api/projects").json()["projects"] == []
+
     # Rapport de démo et chat aperçu
     eval_resp = client.get("/api/evaluation/demo")
     assert eval_resp.status_code == 200

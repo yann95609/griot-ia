@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Griot IA — Entraînement d’IA spécialisée</title>
+  <title>Griot IA — Atelier d’IA spécialisée</title>
   <link rel="icon" type="image/png" href="/assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,30 +25,25 @@
     <div class="navbar-inner">
       <a href="#" class="brand" id="brand-home">
         <img src="/assets/logo.png" alt="Griot IA" class="brand-logo" />
-        <span class="brand-text">Griot IA</span>
+        <div>
+          <span class="brand-text">Griot IA</span>
+          <span class="brand-sub" id="nav-project-title">Mes projets</span>
+        </div>
       </a>
 
-      <nav class="stepper" aria-label="Étapes">
-        <button type="button" class="step-pill active" data-step="conn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span>Connexion</span>
+      <nav class="stepper" aria-label="Navigation principale">
+        <button type="button" class="step-pill active" data-view="projects">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Projets</span>
         </button>
-        <button type="button" class="step-pill" data-step="docs">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <span>Documents</span>
-        </button>
-        <button type="button" class="step-pill" data-step="qa">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Valider</span>
+        <button type="button" class="step-pill" data-view="studio">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span>Atelier Studio</span>
           <span class="step-count" id="nav-qa-count" hidden>0</span>
         </button>
-        <button type="button" class="step-pill" data-step="train">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          <span>Preuve</span>
-        </button>
-        <button type="button" class="step-pill" data-step="chat">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Assistant</span>
+        <button type="button" class="step-pill" data-view="settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Paramètres</span>
         </button>
       </nav>
 
@@ -57,9 +52,8 @@
           <span class="dot dot-warn"></span>
           <span>Kaggle</span>
         </div>
-        <button type="button" class="settings-nav-btn step-pill-settings" id="btn-open-settings" data-step="settings" title="Paramètres du compte et de l'application">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Paramètres</span>
+        <button type="button" class="icon-btn" id="btn-open-settings" title="Paramètres" aria-label="Paramètres">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <button type="button" class="icon-btn" id="btn-logout" title="Verrouiller la session" aria-label="Verrouiller la session" hidden>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -72,439 +66,395 @@
     </div>
   </header>
 
-  <main class="container" id="main-container">
-    <!-- ÉTAPE 1 : CONNEXION -->
-    <section class="view active" id="step-conn">
-      <div class="view-head">
-        <span class="eyebrow">Étape 1 sur 5</span>
-        <h1>Connectez votre moteur d’entraînement</h1>
-        <p class="lead">Griot IA utilise votre compte Kaggle gratuit pour le GPU et un dépôt privé Hugging Face pour le suivi.</p>
-      </div>
-
-      <div class="status-strip">
-        <div class="mini-status">
-          <div>
-            <div class="mini-label">Kaggle GPU</div>
-            <div class="mini-value" id="lbl-kaggle-user">Non configuré</div>
-          </div>
-          <span class="badge" id="pill-kaggle">À configurer</span>
+  <main class="main-wrap" id="main-container">
+    <!-- VUE 1 : MES PROJETS (CARNETS D'ENTRAÎNEMENT) -->
+    <section class="view active" id="view-projects">
+      <div class="projects-hero">
+        <div>
+          <span class="eyebrow">Atelier IA spécialisée</span>
+          <h1>Vos projets d’entraînement</h1>
+          <p class="lead">« Donne tes documents et une durée, reçois une IA spécialiste, avec la preuve qu’elle s’est améliorée. »</p>
         </div>
-        <div class="mini-status">
-          <div>
-            <div class="mini-label">Canal privé Hugging Face</div>
-            <div class="mini-value" id="lbl-hf-repo">Non configuré</div>
-          </div>
-          <span class="badge badge-muted" id="pill-hf">Optionnel</span>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="btn-new-project">+ Nouveau projet</button>
+          <button type="button" class="btn btn-outline" id="btn-quick-demo">Essayer la démo Cybersécurité</button>
         </div>
       </div>
 
-      <div class="surface">
-        <div class="guide-banner">
-          <strong>Première fois ?</strong> Sur <a href="https://www.kaggle.com/settings/api" target="_blank" rel="noopener">kaggle.com</a>,
-          validez votre téléphone dans <em>Compte</em> puis générez un jeton dans <em>Jetons API</em>.
-          Sur <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">huggingface.co</a>, créez un jeton <em>Write</em> pour les sauvegardes.
+      <!-- Bannière affichée uniquement si Kaggle n'est pas encore configuré -->
+      <div class="setup-callout" id="kaggle-setup-callout" hidden>
+        <div>
+          <strong>Moteur GPU Kaggle non configuré</strong>
+          <p>Connectez un compte Kaggle gratuit dans Paramètres pour lancer de vrais entraînements (les étapes locales fonctionnent déjà).</p>
         </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-goto-account">Configurer Kaggle</button>
+      </div>
 
-        <div class="form-stack">
-          <div class="field-row">
-            <label class="field">
-              <span>Nom d’utilisateur Kaggle</span>
-              <input type="text" id="in-kaggle-user" placeholder="ex. adams331" />
-            </label>
-            <label class="field">
-              <span>Jeton API Kaggle</span>
-              <div class="input-wrap">
-                <input type="password" id="in-kaggle-token" placeholder="Collez votre jeton (masqué)" />
-                <button type="button" class="peek-btn" data-peek="in-kaggle-token">Voir</button>
-              </div>
-            </label>
-          </div>
-
-          <div class="field-row">
-            <label class="field">
-              <span>Jeton Hugging Face (suivi &amp; reprise)</span>
-              <div class="input-wrap">
-                <input type="password" id="in-hf-token" placeholder="hf_..." />
-                <button type="button" class="peek-btn" data-peek="in-hf-token">Voir</button>
-              </div>
-            </label>
-            <label class="field">
-              <span>Dépôt privé Hugging Face</span>
-              <input type="text" id="in-hf-repo" placeholder="ex. adams331/griot-ia-runs" />
-            </label>
-          </div>
-        </div>
-
-        <div class="btn-bar">
-          <button type="button" class="btn btn-primary" id="btn-save-conn">Enregistrer les accès</button>
-          <button type="button" class="btn btn-outline" id="btn-test-conn">Tester Kaggle</button>
-          <button type="button" class="btn btn-outline" id="btn-test-hf">Tester Hugging Face</button>
-          <button type="button" class="btn btn-text push-right" data-go="docs">Continuer →</button>
-        </div>
-        <div class="notice" id="conn-feedback" hidden></div>
+      <div class="projects-grid" id="projects-grid">
+        <div class="empty-card">Chargement de vos projets...</div>
       </div>
     </section>
 
-    <!-- ÉTAPE 2 : DOCUMENTS & PROJET -->
-    <section class="view" id="step-docs">
-      <div class="view-head">
-        <span class="eyebrow">Étape 2 sur 5</span>
-        <h1>Donnez vos documents et une durée</h1>
-        <p class="lead">Décrivez votre domaine, choisissez la durée et déposez vos fichiers. Les réglages par défaut viennent de vos Paramètres.</p>
-      </div>
-
-      <div class="surface">
-        <div class="field-row">
-          <label class="field">
-            <span>Nom du projet</span>
-            <input type="text" id="in-proj-name" value="Sensibilisation cybersécurité" />
-          </label>
-          <label class="field">
-            <span>Domaine en une phrase</span>
-            <input type="text" id="in-proj-domain" value="Sensibilisation aux bonnes pratiques de cybersécurité" />
-          </label>
-        </div>
-
-        <div class="field">
-          <span>Durée maximale d’entraînement</span>
-          <div class="segment-grid" id="duration-grid">
-            <button type="button" class="segment active" data-duration="Essai rapide (15 min)" data-mins="15">
-              <strong>Essai rapide</strong>
-              <span>15 min • idéal pour tester</span>
-            </button>
-            <button type="button" class="segment" data-duration="Normal (45 min)" data-mins="45">
-              <strong>Normal</strong>
-              <span>45 min • bon équilibre</span>
-            </button>
-            <button type="button" class="segment" data-duration="Approfondi (2 h)" data-mins="120">
-              <strong>Approfondi</strong>
-              <span>2 h • corpus dense</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="dropzone" id="dropzone">
-          <input type="file" id="in-files" multiple accept=".pdf,.docx,.txt,.md,.jsonl" hidden />
-          <svg class="drop-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <div class="drop-title">Glissez vos fichiers ici ou <span class="accent-link">parcourez votre ordinateur</span></div>
-          <div class="drop-sub">PDF textuels, Word (.docx), texte (.txt, .md), JSONL</div>
-        </div>
-        <ul class="file-chips" id="file-list"></ul>
-
-        <details class="optional-block">
-          <summary>Surcharger les réglages pour ce projet (modèle, LoRA, découpage, graine)</summary>
-          <div class="advanced-grid">
-            <label class="field">
-              <span>Modèle de départ (Unsloth 4-bit)</span>
-              <select id="in-model-name">
-                <option value="unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit">Qwen 2.5 — 0.5B (léger, rapide sur Kaggle)</option>
-                <option value="unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit">Qwen 2.5 — 1.5B (meilleur équilibre français)</option>
-                <option value="unsloth/gemma-2-2b-it-bnb-4bit">Gemma 2 — 2B (précision accrue)</option>
-                <option value="unsloth/Llama-3.2-1B-Instruct-bnb-4bit">Llama 3.2 — 1B (compact et polyvalent)</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Durée exacte (minutes)</span>
-              <input type="number" id="in-custom-mins" min="5" max="540" value="15" />
-            </label>
-            <label class="field">
-              <span>Graine aléatoire (reproductibilité)</span>
-              <input type="number" id="in-seed" value="42" />
-            </label>
-            <label class="field">
-              <span>Longueur de contexte (tokens)</span>
-              <select id="in-max-seq">
-                <option value="512">512 tokens</option>
-                <option value="1024" selected>1024 tokens</option>
-                <option value="2048">2048 tokens</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Rang LoRA (r)</span>
-              <select id="in-lora-r">
-                <option value="8">8 (léger)</option>
-                <option value="16" selected>16 (recommandé)</option>
-                <option value="32">32 (riche)</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>LoRA alpha</span>
-              <input type="number" id="in-lora-alpha" value="16" min="4" max="256" />
-            </label>
-            <label class="field">
-              <span>Taux d’apprentissage</span>
-              <input type="text" id="in-lr" value="0.0002" />
-            </label>
-            <label class="field">
-              <span>Taille de lot (batch_size)</span>
-              <select id="in-batch-size">
-                <option value="1">1</option>
-                <option value="2" selected>2</option>
-                <option value="4">4</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Sauvegarde point de contrôle (toutes les N étapes)</span>
-              <input type="number" id="in-ckpt-every" value="10" min="2" max="200" />
-            </label>
-            <label class="field">
-              <span>Taille max d’un extrait (caractères)</span>
-              <input type="number" id="in-chunk-chars" value="700" min="200" max="2000" />
-            </label>
-            <label class="field">
-              <span>Chevauchement entre extraits (lignes)</span>
-              <input type="number" id="in-overlap" value="1" min="0" max="5" />
-            </label>
-            <label class="field">
-              <span>Script personnalisé (Mode avancé F11)</span>
-              <input type="text" id="in-custom-script" placeholder="Optionnel : chemin vers script" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Instruction système du modèle</span>
-            <textarea id="in-sys-prompt" rows="2">Tu es un assistant spécialisé sur le domaine fourni. Réponds de manière claire, exacte et en français.</textarea>
-          </label>
-        </details>
-
-        <div class="checks-stack">
-          <label class="check-row">
-            <input type="checkbox" id="chk-privacy" />
-            <span>J’ai compris que mes documents quittent mon PC uniquement pour être traités sur mon compte Kaggle privé.</span>
-          </label>
-          <label class="check-row">
-            <input type="checkbox" id="chk-allow-sensitive" />
-            <span>Autoriser l’import même si des e-mails ou numéros fictifs sont détectés.</span>
-          </label>
-        </div>
-
-        <div class="btn-bar">
-          <button type="button" class="btn btn-primary" id="btn-prepare-project">Analyser et générer les questions</button>
-          <button type="button" class="btn btn-outline" id="btn-demo-prepare">Essayer avec le dossier de démo</button>
-        </div>
-
-        <div class="notice" id="docs-feedback" hidden></div>
-        <div class="metrics-row" id="docs-kpis" hidden></div>
-        <div class="next-action" id="docs-next" hidden>
-          <button type="button" class="btn btn-primary" data-go="qa">Relire et valider les questions →</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ÉTAPE 3 : VALIDATION Q/R -->
-    <section class="view" id="step-qa">
-      <div class="view-head">
-        <span class="eyebrow">Étape 3 sur 5</span>
-        <h1>Relisez et validez vos exemples</h1>
-        <p class="lead">Corrigez si besoin, écartez les doublons, puis réservez un jeu de test indépendant.</p>
-      </div>
-
-      <div class="surface qa-bar">
-        <div class="qa-bar-top">
-          <div class="filter-tabs" id="qa-filters">
-            <button type="button" class="filter-tab active" data-filter="all">Toutes <span id="cnt-all">0</span></button>
-            <button type="button" class="filter-tab" data-filter="pending">À relire <span id="cnt-pending">0</span></button>
-            <button type="button" class="filter-tab" data-filter="approved">Approuvées <span id="cnt-approved">0</span></button>
-            <button type="button" class="filter-tab" data-filter="rejected">Écartées <span id="cnt-rejected">0</span></button>
-          </div>
-          <div class="btn-bar" style="margin-top:0;">
-            <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-add">+ Nouvelle question</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-approve-all">Tout approuver</button>
-          </div>
-        </div>
-
-        <div class="add-drawer" id="add-qa-box" hidden>
-          <div class="field-row">
-            <label class="field">
-              <span>Question</span>
-              <input type="text" id="in-manual-q" placeholder="Ex. Que faire si je reçois un SMS suspect ?" />
-            </label>
-            <label class="field">
-              <span>Source</span>
-              <input type="text" id="in-manual-src" value="ajout_manuel" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Réponse attendue</span>
-            <textarea id="in-manual-a" rows="2" placeholder="Réponse claire et vérifiée..."></textarea>
-          </label>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-add-qa">Ajouter et approuver</button>
-        </div>
-      </div>
-
-      <div class="qa-stack" id="qa-list">
-        <div class="empty-card">
-          Aucune question-réponse pour l’instant. Analysez vos documents (ou la démo) à l’étape 2.
-        </div>
-      </div>
-
-      <div class="surface split-panel">
-        <div class="split-info">
-          <h3>Réserver un jeu de test indépendant</h3>
-          <p class="muted">Les questions de test ne servent jamais à l’entraînement et mesurent l’amélioration réelle.</p>
-          <div class="split-visual">
-            <div class="split-bar">
-              <div class="split-bar-train" id="bar-train" style="width: 85%;"></div>
-              <div class="split-bar-test" id="bar-test" style="width: 15%;"></div>
-            </div>
-            <div class="split-legend">
-              <span id="lbl-train-pct">85 % Apprentissage</span>
-              <span id="lbl-test-pct">15 % Test réservé</span>
-            </div>
-          </div>
-        </div>
-        <div class="split-actions">
-          <input type="range" id="in-test-pct" min="10" max="20" step="1" value="15" aria-label="Pourcentage du jeu de test" />
-          <button type="button" class="btn btn-primary" id="btn-build-split">Préparer train &amp; test</button>
-        </div>
-      </div>
-      <div class="notice" id="split-feedback" hidden></div>
-    </section>
-
-    <!-- ÉTAPE 4 : ENTRAÎNEMENT, SUIVI & PREUVE -->
-    <section class="view" id="step-train">
-      <div class="view-head">
-        <span class="eyebrow">Étape 4 sur 5</span>
-        <h1>Suivi, reprise &amp; Preuve avant / après</h1>
-        <p class="lead">Estimez les étapes selon votre durée, suivez les métriques via Hugging Face et comparez avant/après.</p>
-      </div>
-
-      <div class="surface">
-        <div class="surface-head">
-          <div>
-            <h2>Exécution Kaggle &amp; Suivi en direct</h2>
-            <p class="muted">Arrêt propre à la durée limite avec sauvegarde et reprise depuis le dernier point de contrôle.</p>
-          </div>
-          <div class="btn-bar" style="margin-top:0;">
-            <button type="button" class="btn btn-primary" id="btn-kaggle-launch">Lancer sur Kaggle</button>
-            <button type="button" class="btn btn-outline" id="btn-kaggle-status">Statut Kaggle</button>
-            <button type="button" class="btn btn-outline" id="btn-hf-sync">Suivi Hugging Face</button>
-            <button type="button" class="btn btn-outline" id="btn-kaggle-download">Télécharger</button>
-          </div>
-        </div>
-
-        <div class="metrics-row" id="train-live-metrics">
-          <div class="metric-box"><div class="metric-k">Étape</div><div class="metric-v" id="m-step">0 / ~146</div></div>
-          <div class="metric-box"><div class="metric-k">Perte (loss)</div><div class="metric-v" id="m-loss">—</div></div>
-          <div class="metric-box"><div class="metric-k">Temps écoulé</div><div class="metric-v" id="m-elapsed">0 s</div></div>
-          <div class="metric-box"><div class="metric-k">Temps restant</div><div class="metric-v" id="m-remaining">~15 min</div></div>
-        </div>
-
-        <div class="train-progress-wrap" id="train-progress-wrap">
-          <div class="train-progress-head">
-            <span>Progression de l’entraînement</span>
-            <strong id="train-progress-pct">0 %</strong>
-          </div>
-          <div class="split-bar">
-            <div class="split-bar-test" id="train-progress-bar" style="width: 0%;"></div>
-          </div>
-        </div>
-
-        <details class="optional-block" style="margin-top:16px;">
-          <summary>Calibrage de la durée (F5 : estimation par court essai)</summary>
-          <div class="field-row" style="margin-top:12px;">
-            <label class="field">
-              <span>Durée cible (minutes)</span>
-              <input type="number" id="in-est-mins" value="15" min="5" max="540" />
-            </label>
-            <label class="field">
-              <span>Temps mesuré par étape (secondes)</span>
-              <input type="number" id="in-est-sps" value="4.5" min="0.5" max="60" step="0.5" />
-            </label>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-recalc-est">Recalculer le nombre d’étapes</button>
-        </details>
-
-        <div class="notice" id="kaggle-feedback" hidden></div>
-      </div>
-
-      <div class="surface">
-        <div class="surface-head">
-          <div>
-            <h2>Rapport avant / après (F10)</h2>
-            <p class="muted">Annonce clairement les améliorations, l’absence de gain ou une dégradation, échecs inclus.</p>
-          </div>
-          <div class="btn-bar" style="margin-top:0;">
-            <button type="button" class="btn btn-outline btn-sm" id="btn-load-eval">Actualiser</button>
-            <a href="/api/evaluation/demo/markdown" class="btn btn-outline btn-sm" style="text-decoration:none;">Exporter (.md)</a>
-          </div>
-        </div>
-        <div id="eval-container"></div>
-      </div>
-    </section>
-
-    <!-- ÉTAPE 5 : ASSISTANT & MODE MÉMOIRE -->
-    <section class="view" id="step-chat">
-      <div class="surface" style="padding: 14px 18px;">
-        <div class="qa-bar-top">
-          <div class="filter-tabs" id="chat-mode-tabs">
-            <button type="button" class="filter-tab active" data-mode="training">Mode Entraînement (base / LoRA)</button>
-            <button type="button" class="filter-tab" data-mode="memory">Mode Mémoire (memory.md)</button>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-memory">Gérer memory.md (<span id="lbl-mem-count">0</span>)</button>
-        </div>
-
-        <div class="add-drawer" id="memory-panel" hidden>
-          <div class="surface-head" style="margin-bottom:8px;">
+    <!-- VUE 2 : STUDIO TOUT-EN-UN (3 COLONNES PC / TABBAR MOBILE) -->
+    <section class="view" id="view-studio">
+      <div class="studio-grid">
+        <!-- COLONNE GAUCHE : SOURCES -->
+        <aside class="studio-col studio-sources active-mobile-pane" id="pane-sources">
+          <div class="col-header">
             <div>
-              <h3 style="margin:0;font-size:15px;">Journal des corrections validées (<code>memory.md</code> — F12, F13)</h3>
-              <p class="muted">Seules les entrées au statut <strong>validée</strong> sont réinjectées dans les réponses.</p>
+              <h2>Sources</h2>
+              <span class="col-sub">Documents privés du domaine</span>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-summarize-memory">Résumer si volumineux</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-demo-prepare">Démo</button>
           </div>
-          <div id="memory-summary-box" class="guide-banner" hidden></div>
-          <div class="qa-stack" id="memory-list"></div>
-        </div>
-      </div>
 
-      <div class="chat-shell">
-        <div class="chat-thread" id="chat-messages">
-          <div class="chat-empty" id="chat-empty">
-            <img src="/assets/logo.png" alt="" class="chat-empty-logo" />
-            <h2>Discuter avec votre IA spécialisée</h2>
-            <p>Testez vos questions, puis corrigez toute erreur directement dans <code>memory.md</code> pour ne plus jamais la revoir.</p>
-            <div class="prompt-grid">
-              <button type="button" class="prompt-card" data-prompt="Que faire face à un SMS bancaire urgent ?">
-                <strong>SMS bancaire urgent</strong>
-                <span>Comment réagir sans risque ?</span>
-              </button>
-              <button type="button" class="prompt-card" data-prompt="Pourquoi activer la double authentification (2FA) ?">
-                <strong>Double authentification</strong>
-                <span>Pourquoi est-ce indispensable ?</span>
-              </button>
-              <button type="button" class="prompt-card" data-prompt="Quelles précautions sur un Wi-Fi public ?">
-                <strong>Wi-Fi public</strong>
-                <span>Bonnes pratiques en déplacement</span>
-              </button>
+          <div class="col-body">
+            <label class="field">
+              <span>Nom du projet</span>
+              <input type="text" id="in-proj-name" value="Sensibilisation cybersécurité" />
+            </label>
+            <label class="field">
+              <span>Domaine en une phrase</span>
+              <input type="text" id="in-proj-domain" value="Sensibilisation aux bonnes pratiques de cybersécurité" />
+            </label>
+
+            <div class="dropzone compact-drop" id="dropzone">
+              <input type="file" id="in-files" multiple accept=".pdf,.docx,.txt,.md,.jsonl" hidden />
+              <svg class="drop-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <div class="drop-title">Ajouter des sources</div>
+              <div class="drop-sub">PDF textuel, Word, .txt, .jsonl</div>
+            </div>
+            <ul class="file-chips" id="file-list"></ul>
+
+            <div id="saved-sources-box" hidden>
+              <div class="mini-label" style="margin-bottom:6px;">Documents enregistrés dans ce projet</div>
+              <ul class="saved-sources-list" id="saved-sources-list"></ul>
+            </div>
+
+            <div class="checks-stack">
+              <label class="check-row">
+                <input type="checkbox" id="chk-privacy" />
+                <span>Mes documents quittent mon PC uniquement vers mon compte Kaggle privé.</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="chk-allow-sensitive" />
+                <span>Autoriser si des e-mails ou numéros fictifs sont détectés.</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="btn-prepare-project">Analyser &amp; générer les Q/R</button>
+
+            <div class="notice" id="docs-feedback" hidden></div>
+            <div class="metrics-row metrics-2" id="docs-kpis" hidden></div>
+
+            <details class="optional-block" style="margin-top:14px;">
+              <summary>Réglages avancés de ce projet</summary>
+              <div style="margin-top:12px;">
+                <label class="field">
+                  <span>Modèle de départ</span>
+                  <select id="in-model-name">
+                    <option value="unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit">Qwen 2.5 — 0.5B (rapide)</option>
+                    <option value="unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit">Qwen 2.5 — 1.5B (équilibré FR)</option>
+                    <option value="unsloth/gemma-2-2b-it-bnb-4bit">Gemma 2 — 2B (précis)</option>
+                    <option value="unsloth/Llama-3.2-1B-Instruct-bnb-4bit">Llama 3.2 — 1B</option>
+                  </select>
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Durée (min)</span>
+                    <input type="number" id="in-custom-mins" min="5" max="540" value="15" />
+                  </label>
+                  <label class="field">
+                    <span>Graine</span>
+                    <input type="number" id="in-seed" value="42" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Contexte</span>
+                    <select id="in-max-seq">
+                      <option value="512">512</option>
+                      <option value="1024" selected>1024</option>
+                      <option value="2048">2048</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>LoRA r</span>
+                    <select id="in-lora-r">
+                      <option value="8">8</option>
+                      <option value="16" selected>16</option>
+                      <option value="32">32</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span>LoRA alpha</span>
+                    <input type="number" id="in-lora-alpha" value="16" min="4" max="256" />
+                  </label>
+                  <label class="field">
+                    <span>Learning rate</span>
+                    <input type="text" id="in-lr" value="0.0002" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Batch size</span>
+                    <select id="in-batch-size">
+                      <option value="1">1</option>
+                      <option value="2" selected>2</option>
+                      <option value="4">4</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Checkpoint (étapes)</span>
+                    <input type="number" id="in-ckpt-every" value="10" min="2" max="200" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Taille extrait</span>
+                    <input type="number" id="in-chunk-chars" value="700" min="200" max="2000" />
+                  </label>
+                  <label class="field">
+                    <span>Chevauchement</span>
+                    <input type="number" id="in-overlap" value="1" min="0" max="5" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Script personnalisé (Mode avancé F11)</span>
+                  <input type="text" id="in-custom-script" placeholder="Optionnel" />
+                </label>
+                <label class="field">
+                  <span>Instruction système</span>
+                  <textarea id="in-sys-prompt" rows="2">Tu es un assistant spécialisé sur le domaine fourni. Réponds de manière claire, exacte et en français.</textarea>
+                </label>
+              </div>
+            </details>
+          </div>
+        </aside>
+
+        <!-- COLONNE CENTRALE : ATELIER (ENTRAÎNEMENT + PREUVE + CHAT) -->
+        <section class="studio-col studio-center" id="pane-atelier">
+          <div class="col-header">
+            <div class="center-tabs" id="center-tabs">
+              <button type="button" class="center-tab active" data-ctab="chat">Tester l’IA</button>
+              <button type="button" class="center-tab" data-ctab="train">Entraînement</button>
+              <button type="button" class="center-tab" data-ctab="proof">Preuve Avant/Après</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-quick-train">Spécialiser l’IA</button>
+          </div>
+
+          <!-- Sous-vue A : Chat & Mémoire -->
+          <div class="center-pane active" id="cpane-chat">
+            <div class="chat-mode-strip">
+              <div class="filter-tabs" id="chat-mode-tabs">
+                <button type="button" class="filter-tab active" data-mode="training">Base entraînée</button>
+                <button type="button" class="filter-tab" data-mode="memory">Mémoire (memory.md)</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-memory">Mémoire (<span id="lbl-mem-count">0</span>)</button>
+            </div>
+
+            <div class="memory-drawer" id="memory-panel" hidden>
+              <div class="qa-bar-top" style="margin-bottom:8px;">
+                <strong style="font-size:13.5px;">Corrections validées (<code>memory.md</code>)</strong>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-summarize-memory">Résumer</button>
+              </div>
+              <div id="memory-summary-box" class="guide-banner" hidden></div>
+              <div class="qa-stack" id="memory-list"></div>
+            </div>
+
+            <div class="chat-thread" id="chat-messages">
+              <div class="chat-empty" id="chat-empty">
+                <img src="/assets/logo.png" alt="" class="chat-empty-logo" />
+                <h2>Votre atelier Griot IA est prêt</h2>
+                <p>Ajoutez vos sources à gauche (ou cliquez sur <strong>Démo</strong>), validez vos Q/R, puis testez et corrigez les réponses ici.</p>
+                <div class="prompt-grid">
+                  <button type="button" class="prompt-card" data-prompt="Que faire face à un SMS bancaire urgent ?">
+                    <strong>SMS bancaire urgent</strong>
+                    <span>Réflexe de sécurité</span>
+                  </button>
+                  <button type="button" class="prompt-card" data-prompt="Pourquoi activer la double authentification (2FA) ?">
+                    <strong>Double auth (2FA)</strong>
+                    <span>Protection du compte</span>
+                  </button>
+                  <button type="button" class="prompt-card" data-prompt="Quelles précautions sur un Wi-Fi public ?">
+                    <strong>Wi-Fi public</strong>
+                    <span>Bonnes pratiques</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="add-drawer" id="correction-drawer" style="margin:0;padding:12px 16px;background:var(--surface-subtle);" hidden>
+              <div class="field-row">
+                <label class="field" style="margin-bottom:8px;">
+                  <span>Correction validée à retenir</span>
+                  <input type="text" id="in-corr-text" placeholder="Écrivez la bonne réponse attendue..." />
+                </label>
+                <label class="field" style="margin-bottom:8px;">
+                  <span>Source</span>
+                  <input type="text" id="in-corr-src" value="correction_utilisateur" />
+                </label>
+              </div>
+              <div class="btn-bar" style="margin-top:0;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-corr">Valider dans memory.md</button>
+                <button type="button" class="btn btn-text btn-sm" id="btn-cancel-corr">Annuler</button>
+              </div>
+            </div>
+
+            <form class="composer" id="chat-form">
+              <input type="text" id="in-chat" placeholder="Posez une question à votre IA spécialisée..." autocomplete="off" />
+              <button type="submit" class="btn btn-primary">Envoyer</button>
+            </form>
+          </div>
+
+          <!-- Sous-vue B : Entraînement & Suivi -->
+          <div class="center-pane" id="cpane-train">
+            <div class="col-body">
+              <div class="field">
+                <span>Durée maximale d’entraînement</span>
+                <div class="segment-grid" id="duration-grid">
+                  <button type="button" class="segment active" data-duration="Essai rapide (15 min)" data-mins="15">
+                    <strong>Essai rapide</strong>
+                    <span>15 min</span>
+                  </button>
+                  <button type="button" class="segment" data-duration="Normal (45 min)" data-mins="45">
+                    <strong>Normal</strong>
+                    <span>45 min</span>
+                  </button>
+                  <button type="button" class="segment" data-duration="Approfondi (2 h)" data-mins="120">
+                    <strong>Approfondi</strong>
+                    <span>2 h</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="metrics-row" id="train-live-metrics">
+                <div class="metric-box"><div class="metric-k">Étape</div><div class="metric-v" id="m-step">0 / ~146</div></div>
+                <div class="metric-box"><div class="metric-k">Perte (loss)</div><div class="metric-v" id="m-loss">—</div></div>
+                <div class="metric-box"><div class="metric-k">Écoulé</div><div class="metric-v" id="m-elapsed">0 s</div></div>
+                <div class="metric-box"><div class="metric-k">Restant</div><div class="metric-v" id="m-remaining">~15 min</div></div>
+              </div>
+
+              <div class="train-progress-wrap">
+                <div class="train-progress-head">
+                  <span>Progression de l’entraînement</span>
+                  <strong id="train-progress-pct">0 %</strong>
+                </div>
+                <div class="split-bar">
+                  <div class="split-bar-test" id="train-progress-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="btn-bar">
+                <button type="button" class="btn btn-primary" id="btn-kaggle-launch">Lancer sur Kaggle</button>
+                <button type="button" class="btn btn-outline" id="btn-kaggle-status">Statut Kaggle</button>
+                <button type="button" class="btn btn-outline" id="btn-hf-sync">Suivi HF</button>
+                <button type="button" class="btn btn-outline" id="btn-kaggle-download">Télécharger</button>
+              </div>
+              <div class="notice" id="kaggle-feedback" hidden></div>
+
+              <details class="optional-block" style="margin-top:16px;">
+                <summary>Calibrer le temps par étape (F5)</summary>
+                <div class="field-row" style="margin-top:12px;">
+                  <label class="field">
+                    <span>Durée cible (minutes)</span>
+                    <input type="number" id="in-est-mins" value="15" min="5" max="540" />
+                  </label>
+                  <label class="field">
+                    <span>Secondes / étape</span>
+                    <input type="number" id="in-est-sps" value="4.5" min="0.5" max="60" step="0.5" />
+                  </label>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-recalc-est">Recalculer les étapes</button>
+              </details>
             </div>
           </div>
-        </div>
 
-        <div class="add-drawer" id="correction-drawer" style="margin:0;padding:12px 18px;background:var(--surface-subtle);" hidden>
-          <div class="field-row">
-            <label class="field" style="margin-bottom:8px;">
-              <span>Correction validée à retenir</span>
-              <input type="text" id="in-corr-text" placeholder="Écrivez la bonne réponse attendue..." />
-            </label>
-            <label class="field" style="margin-bottom:8px;">
-              <span>Source</span>
-              <input type="text" id="in-corr-src" value="correction_utilisateur" />
-            </label>
+          <!-- Sous-vue C : Preuve Avant/Après -->
+          <div class="center-pane" id="cpane-proof">
+            <div class="col-body">
+              <div class="surface-head" style="margin-bottom:10px;">
+                <div>
+                  <h2 style="margin:0;">Preuve avant / après (F10)</h2>
+                  <p class="muted">Scores réels sur le jeu de test indépendant, échecs inclus.</p>
+                </div>
+                <div class="btn-bar btn-bar-inline" style="margin-top:0;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-load-eval">Actualiser</button>
+                  <a href="/api/evaluation/demo/markdown" class="btn btn-outline btn-sm" style="text-decoration:none;">Exporter .md</a>
+                </div>
+              </div>
+              <div id="eval-container"></div>
+            </div>
           </div>
-          <div class="btn-bar" style="margin-top:0;">
-            <button type="button" class="btn btn-primary btn-sm" id="btn-save-corr">Enregistrer et valider dans memory.md</button>
-            <button type="button" class="btn btn-text btn-sm" id="btn-cancel-corr">Annuler</button>
-          </div>
-        </div>
+        </section>
 
-        <form class="composer" id="chat-form">
-          <input type="text" id="in-chat" placeholder="Posez une question sur votre domaine..." autocomplete="off" />
-          <button type="submit" class="btn btn-primary">Envoyer</button>
-        </form>
+        <!-- COLONNE DROITE : STUDIO (VALIDATION Q/R & SPLIT) -->
+        <aside class="studio-col studio-right" id="pane-qa">
+          <div class="col-header">
+            <div>
+              <h2>Jeu de Q/R</h2>
+              <span class="col-sub">Relecture &amp; test réservé</span>
+            </div>
+            <div class="btn-bar btn-bar-inline" style="margin-top:0;">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-add">+ Q/R</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-approve-all">Tout OK</button>
+            </div>
+          </div>
+
+          <div class="col-body">
+            <div class="filter-tabs" id="qa-filters" style="margin-bottom:12px;">
+              <button type="button" class="filter-tab active" data-filter="all">Toutes <span id="cnt-all">0</span></button>
+              <button type="button" class="filter-tab" data-filter="pending">À relire <span id="cnt-pending">0</span></button>
+              <button type="button" class="filter-tab" data-filter="approved">OK <span id="cnt-approved">0</span></button>
+              <button type="button" class="filter-tab" data-filter="rejected">Non <span id="cnt-rejected">0</span></button>
+            </div>
+
+            <div class="add-drawer" id="add-qa-box" hidden style="margin-top:0;margin-bottom:12px;padding-top:0;border-top:none;">
+              <label class="field">
+                <span>Question</span>
+                <input type="text" id="in-manual-q" placeholder="Ex. Que faire face à un SMS suspect ?" />
+              </label>
+              <label class="field">
+                <span>Réponse attendue</span>
+                <textarea id="in-manual-a" rows="2" placeholder="Réponse vérifiée..."></textarea>
+              </label>
+              <label class="field">
+                <span>Source</span>
+                <input type="text" id="in-manual-src" value="ajout_manuel" />
+              </label>
+              <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-add-qa">Ajouter et approuver</button>
+            </div>
+
+            <div class="qa-stack" id="qa-list">
+              <div class="empty-card">Analysez vos sources pour générer les Q/R à relire.</div>
+            </div>
+          </div>
+
+          <div class="col-footer">
+            <div class="split-visual" style="margin-top:0;margin-bottom:8px;">
+              <div class="split-legend" style="margin-top:0;margin-bottom:5px;">
+                <span id="lbl-train-pct">85 % Apprentissage</span>
+                <span id="lbl-test-pct">15 % Test réservé</span>
+              </div>
+              <div class="split-bar">
+                <div class="split-bar-train" id="bar-train" style="width: 85%;"></div>
+                <div class="split-bar-test" id="bar-test" style="width: 15%;"></div>
+              </div>
+            </div>
+            <div class="split-footer-row">
+              <input type="range" id="in-test-pct" min="10" max="20" step="1" value="15" aria-label="Part du jeu de test" />
+              <button type="button" class="btn btn-primary btn-sm" id="btn-build-split">Préparer train/test</button>
+            </div>
+            <div class="notice" id="split-feedback" hidden></div>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <!-- CENTRE DE PARAMÈTRES COMPLET (COMPTE + APPLICATION) -->
-    <section class="view" id="step-settings">
+    <!-- VUE 3 : PARAMÈTRES COMPLETS -->
+    <section class="view" id="view-settings">
       <div class="view-head">
         <span class="eyebrow">Compte &amp; Application</span>
         <h1>Paramètres généraux de Griot IA</h1>
@@ -540,11 +490,10 @@
         </aside>
 
         <div class="settings-body">
-          <!-- 1. COMPTE & CLÉS API -->
           <div class="settings-pane active" id="spane-account">
             <div class="surface">
               <h2>Compte Kaggle, Hugging Face &amp; Clés API</h2>
-              <p class="muted" style="margin-bottom:16px;">Toutes les clés sont enregistrées uniquement dans <code>.env</code> et jamais dans le code, les notebooks ou <code>memory.md</code>.</p>
+              <p class="muted" style="margin-bottom:16px;">Les clés restent dans <code>.env</code> (ou les Secrets du serveur) et ne sont jamais exposées.</p>
 
               <div class="status-strip" style="margin-bottom:18px;">
                 <div class="mini-status">
@@ -578,7 +527,7 @@
               </div>
               <div class="field-row">
                 <label class="field">
-                  <span>Clé legacy Kaggle (<code>KAGGLE_KEY</code>, si fichier kaggle.json)</span>
+                  <span>Clé legacy Kaggle (<code>KAGGLE_KEY</code>)</span>
                   <div class="input-wrap">
                     <input type="password" id="set-kaggle-key" placeholder="Optionnel (ancien format)" />
                     <button type="button" class="peek-btn" data-peek="set-kaggle-key">Voir</button>
@@ -615,23 +564,21 @@
             </div>
           </div>
 
-          <!-- 2. KAGGLE & REPRISE -->
           <div class="settings-pane" id="spane-kaggle">
             <div class="surface">
               <h2>Exécution Kaggle, suivi &amp; tolérance aux coupures</h2>
-              <p class="muted" style="margin-bottom:16px;">Règle le comportement du notebook distant, la fréquence de suivi et la reprise après coupure réseau.</p>
-
+              <p class="muted" style="margin-bottom:16px;">Règle le comportement du notebook distant et la reprise après coupure réseau.</p>
               <div class="field-row">
                 <label class="field">
                   <span>Identifiant du notebook Kaggle (slug)</span>
                   <input type="text" id="set-kaggle-slug" value="griot-ia-poc-unsloth" />
                 </label>
                 <label class="field">
-                  <span>Intervalle de vérification statut (secondes)</span>
+                  <span>Intervalle de vérification (secondes)</span>
                   <input type="number" id="set-poll-sec" min="5" max="300" value="20" />
                 </label>
                 <label class="field">
-                  <span>Tentatives max en cas de coupure réseau</span>
+                  <span>Tentatives max si coupure réseau</span>
                   <input type="number" id="set-max-retries" min="1" max="50" value="10" />
                 </label>
                 <label class="field">
@@ -639,53 +586,35 @@
                   <input type="number" id="set-time-margin" min="5" max="25" value="10" />
                 </label>
               </div>
-
               <div class="toggle-list">
                 <label class="toggle-row">
-                  <div>
-                    <strong>Notebook Kaggle privé par défaut</strong>
-                    <span>Empêche toute publication publique de vos données ou logs.</span>
-                  </div>
+                  <div><strong>Notebook Kaggle privé par défaut</strong><span>Empêche toute publication publique de vos données.</span></div>
                   <input type="checkbox" id="set-kaggle-private" checked />
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Activer le GPU Kaggle</strong>
-                    <span>Indispensable pour l’entraînement Unsloth (compte vérifié par téléphone requis).</span>
-                  </div>
+                  <div><strong>Activer le GPU Kaggle</strong><span>Indispensable pour Unsloth (téléphone vérifié requis).</span></div>
                   <input type="checkbox" id="set-kaggle-gpu" checked />
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Activer Internet dans le notebook Kaggle</strong>
-                    <span>Requis pour envoyer les métriques et sauvegardes vers votre dépôt privé Hugging Face.</span>
-                  </div>
+                  <div><strong>Activer Internet dans le notebook</strong><span>Requis pour publier les métriques vers Hugging Face.</span></div>
                   <input type="checkbox" id="set-kaggle-internet" checked />
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Reprise automatique depuis le dernier point de contrôle (F8)</strong>
-                    <span>Reprend l’entraînement sans repartir de zéro après une interruption.</span>
-                  </div>
+                  <div><strong>Reprise automatique depuis point de contrôle (F8)</strong><span>Reprend sans repartir de zéro après coupure.</span></div>
                   <input type="checkbox" id="set-auto-resume" checked />
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Arrêt propre à la durée limite (F9)</strong>
-                    <span>Sauvegarde le meilleur résultat avant d’atteindre la limite fixée.</span>
-                  </div>
+                  <div><strong>Arrêt propre à la durée limite (F9)</strong><span>Conserve le meilleur résultat avant la limite.</span></div>
                   <input type="checkbox" id="set-clean-stop" checked />
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- 3. MODÈLE, LORA & DONNÉES -->
           <div class="settings-pane" id="spane-model">
             <div class="surface">
               <h2>Modèle par défaut, LoRA, découpage &amp; mode avancé</h2>
-              <p class="muted" style="margin-bottom:16px;">Valeurs appliquées automatiquement à chaque nouveau projet (et modifiables projet par projet).</p>
-
+              <p class="muted" style="margin-bottom:16px;">Valeurs appliquées automatiquement à chaque nouveau projet.</p>
               <div class="field-row">
                 <label class="field">
                   <span>Modèle ouvert par défaut</span>
@@ -704,75 +633,31 @@
                     <option value="Approfondi (2 h)">Approfondi (2 h)</option>
                   </select>
                 </label>
+                <label class="field"><span>Graine aléatoire par défaut</span><input type="number" id="set-def-seed" value="42" /></label>
                 <label class="field">
-                  <span>Graine aléatoire par défaut</span>
-                  <input type="number" id="set-def-seed" value="42" />
-                </label>
-                <label class="field">
-                  <span>Longueur de contexte par défaut</span>
+                  <span>Longueur de contexte</span>
                   <select id="set-def-seq">
                     <option value="512">512 tokens</option>
                     <option value="1024">1024 tokens</option>
                     <option value="2048">2048 tokens</option>
                   </select>
                 </label>
-                <label class="field">
-                  <span>Rang LoRA (r)</span>
-                  <input type="number" id="set-def-lora-r" min="4" max="128" value="16" />
-                </label>
-                <label class="field">
-                  <span>LoRA alpha</span>
-                  <input type="number" id="set-def-lora-alpha" min="4" max="256" value="16" />
-                </label>
-                <label class="field">
-                  <span>Taux d’apprentissage</span>
-                  <input type="text" id="set-def-lr" value="0.0002" />
-                </label>
-                <label class="field">
-                  <span>Taille de lot (batch_size)</span>
-                  <input type="number" id="set-def-batch" min="1" max="16" value="2" />
-                </label>
-                <label class="field">
-                  <span>Accumulation de gradient</span>
-                  <input type="number" id="set-def-grad-acc" min="1" max="32" value="2" />
-                </label>
-                <label class="field">
-                  <span>Point de contrôle (toutes les N étapes)</span>
-                  <input type="number" id="set-def-ckpt" min="2" max="200" value="10" />
-                </label>
-                <label class="field">
-                  <span>Taille max d’extrait (caractères)</span>
-                  <input type="number" id="set-def-chunk" min="200" max="2000" value="700" />
-                </label>
-                <label class="field">
-                  <span>Chevauchement (lignes)</span>
-                  <input type="number" id="set-def-overlap" min="0" max="5" value="1" />
-                </label>
-                <label class="field">
-                  <span>Part réservée au test par défaut (%)</span>
-                  <input type="number" id="set-def-test-pct" min="10" max="20" value="15" />
-                </label>
-                <label class="field">
-                  <span>Seuil d’évaluation satisfaisante (%)</span>
-                  <input type="number" id="set-eval-thresh" min="10" max="95" value="40" />
-                </label>
-                <label class="field">
-                  <span>Gain minimal annoncé (points)</span>
-                  <input type="number" id="set-eval-gain" min="0.1" max="20" step="0.5" value="1.0" />
-                </label>
+                <label class="field"><span>Rang LoRA (r)</span><input type="number" id="set-def-lora-r" min="4" max="128" value="16" /></label>
+                <label class="field"><span>LoRA alpha</span><input type="number" id="set-def-lora-alpha" min="4" max="256" value="16" /></label>
+                <label class="field"><span>Taux d’apprentissage</span><input type="text" id="set-def-lr" value="0.0002" /></label>
+                <label class="field"><span>Batch size</span><input type="number" id="set-def-batch" min="1" max="16" value="2" /></label>
+                <label class="field"><span>Accumulation gradient</span><input type="number" id="set-def-grad-acc" min="1" max="32" value="2" /></label>
+                <label class="field"><span>Checkpoint (étapes)</span><input type="number" id="set-def-ckpt" min="2" max="200" value="10" /></label>
+                <label class="field"><span>Taille max extrait</span><input type="number" id="set-def-chunk" min="200" max="2000" value="700" /></label>
+                <label class="field"><span>Chevauchement (lignes)</span><input type="number" id="set-def-overlap" min="0" max="5" value="1" /></label>
+                <label class="field"><span>Part de test par défaut (%)</span><input type="number" id="set-def-test-pct" min="10" max="20" value="15" /></label>
+                <label class="field"><span>Seuil évaluation (%)</span><input type="number" id="set-eval-thresh" min="10" max="95" value="40" /></label>
+                <label class="field"><span>Gain minimal (pts)</span><input type="number" id="set-eval-gain" min="0.1" max="20" step="0.5" value="1.0" /></label>
               </div>
-
-              <label class="field">
-                <span>Instruction système par défaut</span>
-                <textarea id="set-def-sys-prompt" rows="2"></textarea>
-              </label>
-
+              <label class="field"><span>Instruction système par défaut</span><textarea id="set-def-sys-prompt" rows="2"></textarea></label>
               <div class="toggle-list">
                 <label class="toggle-row">
-                  <div>
-                    <strong>Activer le Mode avancé développeur (F11)</strong>
-                    <span>Permet de fournir votre propre script d’entraînement au format de métriques documenté.</span>
-                  </div>
+                  <div><strong>Activer le Mode avancé développeur (F11)</strong><span>Accepte votre script d’entraînement personnalisé.</span></div>
                   <input type="checkbox" id="set-dev-mode" />
                 </label>
               </div>
@@ -783,15 +668,13 @@
             </div>
           </div>
 
-          <!-- 4. MODE MÉMOIRE & API FERMÉE -->
           <div class="settings-pane" id="spane-memory">
             <div class="surface">
               <h2>Mode Mémoire (<code>memory.md</code>) &amp; Modèle fermé par API</h2>
-              <p class="muted" style="margin-bottom:16px;">Configure le fournisseur API utilisé avec <code>memory.md</code> (aucun GPU requis, les poids ne changent pas).</p>
-
+              <p class="muted" style="margin-bottom:16px;">Configure l’API utilisée avec <code>memory.md</code> sans GPU.</p>
               <div class="field-row">
                 <label class="field">
-                  <span>Fournisseur de modèle fermé</span>
+                  <span>Fournisseur</span>
                   <select id="set-closed-provider">
                     <option value="openai">OpenAI / Compatible OpenAI</option>
                     <option value="anthropic">Anthropic (Claude)</option>
@@ -800,88 +683,51 @@
                     <option value="custom">Serveur compatible personnalisé</option>
                   </select>
                 </label>
-                <label class="field">
-                  <span>Nom du modèle API</span>
-                  <input type="text" id="set-closed-model" value="gpt-4o-mini" />
-                </label>
+                <label class="field"><span>Nom du modèle API</span><input type="text" id="set-closed-model" value="gpt-4o-mini" /></label>
               </div>
-              <label class="field">
-                <span>URL de base de l’API (Base URL)</span>
-                <input type="text" id="set-closed-url" value="https://api.openai.com/v1" />
-              </label>
-
+              <label class="field"><span>URL de base de l’API</span><input type="text" id="set-closed-url" value="https://api.openai.com/v1" /></label>
               <div class="field-row">
-                <label class="field">
-                  <span>Entrées pertinentes rechargées (Top K)</span>
-                  <input type="number" id="set-mem-topk" min="1" max="10" value="3" />
-                </label>
-                <label class="field">
-                  <span>Seuil avant résumé automatique (nb d’entrées)</span>
-                  <input type="number" id="set-mem-max" min="4" max="100" value="12" />
-                </label>
-                <label class="field">
-                  <span>Entrées récentes conservées en détail</span>
-                  <input type="number" id="set-mem-keep" min="2" max="50" value="6" />
-                </label>
+                <label class="field"><span>Entrées rechargées (Top K)</span><input type="number" id="set-mem-topk" min="1" max="10" value="3" /></label>
+                <label class="field"><span>Seuil avant résumé</span><input type="number" id="set-mem-max" min="4" max="100" value="12" /></label>
+                <label class="field"><span>Entrées récentes gardées</span><input type="number" id="set-mem-keep" min="2" max="50" value="6" /></label>
               </div>
-
               <div class="toggle-list">
                 <label class="toggle-row">
-                  <div>
-                    <strong>Résumer automatiquement <code>memory.md</code> quand il grossit (F13)</strong>
-                    <span>Condense les anciennes corrections validées tout en gardant les plus récentes intactes.</span>
-                  </div>
+                  <div><strong>Résumer automatiquement <code>memory.md</code> (F13)</strong><span>Condense les anciennes corrections validées.</span></div>
                   <input type="checkbox" id="set-mem-auto" checked />
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- 5. CONFIDENTIALITÉ & SÉCURITÉ -->
           <div class="settings-pane" id="spane-privacy">
             <div class="surface">
               <h2>Confidentialité, données personnelles &amp; sécurité</h2>
-              <p class="muted" style="margin-bottom:16px;">Garanties conformes aux exigences non fonctionnelles du cahier des charges.</p>
-
+              <p class="muted" style="margin-bottom:16px;">Garanties conformes au cahier des charges.</p>
               <div class="toggle-list">
                 <label class="toggle-row">
-                  <div>
-                    <strong>Refuser par défaut les données personnelles sensibles</strong>
-                    <span>Bloque l’import si des adresses e-mail, téléphones, IBAN ou cartes bancaires sont détectés.</span>
-                  </div>
+                  <div><strong>Refuser par défaut les données personnelles sensibles</strong><span>Bloque e-mails, téléphones, IBAN et cartes bancaires.</span></div>
                   <input type="checkbox" id="set-reject-pii" checked />
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Exiger l’avertissement « vos documents quittent votre PC »</strong>
-                    <span>Empêche tout envoi vers Kaggle sans confirmation explicite de l’utilisateur.</span>
-                  </div>
+                  <div><strong>Exiger l’avertissement « vos documents quittent votre PC »</strong><span>Empêche tout envoi vers Kaggle sans confirmation.</span></div>
                   <input type="checkbox" id="set-req-consent" checked />
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Jeux de données privés uniquement</strong>
-                    <span>Garde les notebooks et dépôts de suivi en accès privé par défaut.</span>
-                  </div>
+                  <div><strong>Jeux de données privés uniquement</strong><span>Garde notebooks et dépôts en accès privé par défaut.</span></div>
                   <input type="checkbox" id="set-private-data" checked />
                 </label>
-              </div>
-
-              <div class="guide-banner" style="margin-top:16px;margin-bottom:0;">
-                <strong>Protection active des secrets :</strong> les clés API (<code>KAGGLE_API_TOKEN</code>, <code>KAGGLE_KEY</code>, <code>HF_TOKEN</code>, <code>GRIOT_CLOSED_API_KEY</code>) sont automatiquement filtrées de tous les journaux, messages d’erreur et fichiers exportés.
               </div>
             </div>
           </div>
 
-          <!-- 6. APPARENCE & SYSTÈME -->
           <div class="settings-pane" id="spane-appearance">
             <div class="surface">
               <h2>Apparence Kora, langue &amp; diagnostic système</h2>
-              <p class="muted" style="margin-bottom:16px;">Personnalisez l’interface et consultez les informations de reproductibilité.</p>
-
+              <p class="muted" style="margin-bottom:16px;">Personnalisez l’interface et consultez les versions installées.</p>
               <div class="field-row">
                 <label class="field">
-                  <span>Thème de l’interface (palette Kora)</span>
+                  <span>Thème (palette Kora)</span>
                   <select id="set-theme">
                     <option value="light">Clair (Ivoire &amp; Ocre Kora)</option>
                     <option value="dark">Sombre (Bleu nuit &amp; Or Kora)</option>
@@ -889,32 +735,21 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span>Densité d’affichage</span>
+                  <span>Densité</span>
                   <select id="set-density">
                     <option value="comfortable">Confortable</option>
                     <option value="compact">Compacte</option>
                   </select>
                 </label>
-                <label class="field">
-                  <span>Langue de l’interface</span>
-                  <select id="set-lang">
-                    <option value="fr">Français</option>
-                  </select>
-                </label>
+                <label class="field"><span>Langue</span><select id="set-lang"><option value="fr">Français</option></select></label>
               </div>
-
               <div class="toggle-list">
                 <label class="toggle-row">
-                  <div>
-                    <strong>Afficher les aides pédagogiques pour débutants</strong>
-                    <span>Affiche les explications en langage courant sur chaque étape.</span>
-                  </div>
+                  <div><strong>Aides pédagogiques débutants</strong><span>Affiche les explications en langage courant.</span></div>
                   <input type="checkbox" id="set-hints" checked />
                 </label>
               </div>
-
               <div class="system-box" id="set-system-info"></div>
-
               <div class="btn-bar">
                 <a href="/api/settings/export" class="btn btn-outline" style="text-decoration:none;">Exporter la config (sans secret)</a>
                 <button type="button" class="btn btn-outline" id="btn-set-reset">Réinitialiser par défaut</button>
@@ -922,9 +757,8 @@
             </div>
           </div>
 
-          <!-- Barre d'enregistrement globale des préférences -->
           <div class="surface settings-save-bar">
-            <span class="muted" id="settings-dirty-hint">Les réglages ci-dessus sont enregistrés localement dans <code>data/settings.json</code>.</span>
+            <span class="muted">Enregistrement local dans <code>settings.json</code>.</span>
             <button type="button" class="btn btn-primary" id="btn-save-all-settings">Enregistrer tous les paramètres</button>
           </div>
           <div class="notice" id="settings-feedback" hidden></div>
@@ -933,29 +767,26 @@
     </section>
   </main>
 
-  <nav class="mobile-tabbar" aria-label="Navigation mobile">
-    <button type="button" class="m-tab active" data-step="conn">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-      <span>Connexion</span>
+  <!-- Barre de navigation basse dédiée au mobile -->
+  <nav class="mobile-tabbar" id="mobile-tabbar" aria-label="Navigation mobile">
+    <button type="button" class="m-tab active" data-mob="projects">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Projets</span>
     </button>
-    <button type="button" class="m-tab" data-step="docs">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      <span>Documents</span>
+    <button type="button" class="m-tab" data-mob="sources">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Sources</span>
     </button>
-    <button type="button" class="m-tab" data-step="qa">
+    <button type="button" class="m-tab" data-mob="atelier">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>Atelier</span>
+    </button>
+    <button type="button" class="m-tab" data-mob="qa">
       <span class="m-tab-icon-wrap">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span class="m-tab-badge" id="mob-qa-count" hidden>0</span>
       </span>
-      <span>Valider</span>
-    </button>
-    <button type="button" class="m-tab" data-step="train">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-      <span>Preuve</span>
-    </button>
-    <button type="button" class="m-tab" data-step="chat">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      <span>Assistant</span>
+      <span>Q/R</span>
     </button>
   </nav>
 
