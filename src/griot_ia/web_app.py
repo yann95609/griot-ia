@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from griot_ia.config import AppConfig
+from griot_ia.auth import SESSION_COOKIE_NAME, AccessGuard
+from griot_ia.config import AppConfig, load_env_file
 from griot_ia.data_prep import DataPrepError, SensitiveDataError, ingest_documents
 from griot_ia.evaluator import (
     EvalSample,
@@ -136,6 +138,10 @@ class MemoryStatusPayload(BaseModel):
     status: str
 
 
+class LoginPayload(BaseModel):
+    code: str = ""
+
+
 def _connection_state(env_path: Path) -> dict[str, Any]:
     cfg = AppConfig.from_env(env_path=env_path)
     return {
@@ -203,23 +209,124 @@ def _load_latest_eval_samples(output_dir: Path) -> tuple[list[EvalSample], bool]
 
 def create_web_app(
     env_path: Path = DEFAULT_ENV_PATH,
-    projects_dir: Path = DEFAULT_PROJECTS_DIR,
+    projects_dir: Path | None = None,
     demo_dir: Path = DEFAULT_DEMO_DIR,
-    memory_path: Path = DEFAULT_MEMORY_PATH,
-    settings_path: Path = DEFAULT_SETTINGS_PATH,
+    memory_path: Path | None = None,
+    settings_path: Path | None = None,
+    access_code: str | None = None,
 ) -> FastAPI:
     """Construit l'application FastAPI Griot IA."""
+    load_env_file(env_path)
+
+    custom_data_dir = os.environ.get("GRIOT_DATA_DIR", "").strip()
+    if custom_data_dir:
+        data_root = Path(custom_data_dir)
+        resolved_projects_dir = projects_dir or (data_root / "projects")
+        resolved_settings_path = settings_path or (data_root / "settings.json")
+        resolved_memory_path = memory_path or (data_root / "memory.md")
+        staging_dir = data_root / "work" / "staging"
+        dataset_staging_dir = data_root / "work" / "dataset_staging"
+        output_dir = data_root / "work" / "outputs"
+    else:
+        resolved_projects_dir = projects_dir or DEFAULT_PROJECTS_DIR
+        resolved_settings_path = settings_path or DEFAULT_SETTINGS_PATH
+        resolved_memory_path = memory_path or DEFAULT_MEMORY_PATH
+        staging_dir = DEFAULT_STAGING_DIR
+        dataset_staging_dir = DEFAULT_DATASET_STAGING_DIR
+        output_dir = DEFAULT_OUTPUT_DIR
+
+    projects_dir = resolved_projects_dir
+    settings_path = resolved_settings_path
+    memory_path = resolved_memory_path
+
+    effective_code = access_code if access_code is not None else os.environ.get("GRIOT_ACCESS_CODE", "")
+    guard = AccessGuard(
+        access_code=effective_code,
+        session_secret=os.environ.get("GRIOT_SESSION_SECRET", ""),
+    )
+
     app = FastAPI(title="Griot IA", docs_url=None, redoc_url=None)
+
+    @app.middleware("http")
+    async def access_control_middleware(request: Request, call_next):
+        if not guard.enabled:
+            return await call_next(request)
+
+        path = request.url.path
+        if path in {"/", "/assets/logo.png", "/api/health", "/api/auth/status", "/api/auth/login", "/api/auth/logout"} or path.startswith("/static/"):
+            return await call_next(request)
+
+        token = request.cookies.get(SESSION_COOKIE_NAME)
+        if not guard.verify_session_token(token):
+            return JSONResponse(
+                {"ok": False, "message": "Accès protégé : authentification requise."},
+                status_code=401,
+            )
+        return await call_next(request)
 
     if STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
     @app.get("/", response_class=HTMLResponse)
-    def serve_index() -> HTMLResponse:
+    def serve_index(request: Request) -> HTMLResponse:
+        if guard.enabled and not guard.verify_session_token(request.cookies.get(SESSION_COOKIE_NAME)):
+            login_file = STATIC_DIR / "login.html"
+            if login_file.is_file():
+                return HTMLResponse(login_file.read_text(encoding="utf-8"))
         index_file = STATIC_DIR / "index.html"
         if not index_file.is_file():
             return HTMLResponse("<h1>Interface introuvable</h1>", status_code=404)
         return HTMLResponse(index_file.read_text(encoding="utf-8"))
+
+    @app.get("/api/auth/status")
+    def auth_status(request: Request) -> dict[str, Any]:
+        return {
+            "enabled": guard.enabled,
+            "authenticated": guard.verify_session_token(request.cookies.get(SESSION_COOKIE_NAME)),
+        }
+
+    @app.post("/api/auth/login")
+    def auth_login(payload: LoginPayload, request: Request) -> JSONResponse:
+        if not guard.enabled:
+            return JSONResponse({"ok": True, "enabled": False})
+
+        client_ip = request.client.host if request.client else "unknown"
+        limited, retry_after = guard.is_rate_limited(client_ip)
+        if limited:
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "message": f"Trop de tentatives. Réessayez dans {retry_after} seconde(s).",
+                },
+                status_code=429,
+            )
+
+        if not guard.verify_code(payload.code):
+            guard.record_failure(client_ip)
+            return JSONResponse(
+                {"ok": False, "message": "Code d’accès incorrect."},
+                status_code=401,
+            )
+
+        guard.clear_failures(client_ip)
+        token = guard.create_session_token()
+        resp = JSONResponse({"ok": True, "enabled": True})
+        is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        resp.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=is_https,
+            max_age=guard.session_ttl_seconds,
+        )
+        return resp
+
+    @app.post("/api/auth/logout")
+    def auth_logout() -> JSONResponse:
+        resp = JSONResponse({"ok": True})
+        resp.delete_cookie(SESSION_COOKIE_NAME)
+        return resp
 
     @app.get("/assets/logo.png")
     def serve_logo() -> FileResponse:
@@ -547,7 +654,7 @@ def create_web_app(
                 dataset_ref = upload_private_dataset(
                     config=cfg,
                     files=[proj_dir / "project.json", proj_dir / "train.jsonl", proj_dir / "test.jsonl"],
-                    staging_dir=DEFAULT_DATASET_STAGING_DIR,
+                    staging_dir=dataset_staging_dir,
                     dataset_slug=f"griot-ia-data-{proj_slug}",
                     title=f"Griot IA Data - {proj_meta.get('name', proj_slug)}",
                 )
@@ -557,7 +664,7 @@ def create_web_app(
             ref = push_notebook(
                 config=cfg,
                 notebook_path=notebook_to_run,
-                staging_dir=DEFAULT_STAGING_DIR,
+                staging_dir=staging_dir,
                 slug=app_settings.kaggle_kernel_slug,
                 is_private=app_settings.kaggle_private_notebook,
                 enable_gpu=app_settings.kaggle_enable_gpu,
@@ -594,7 +701,7 @@ def create_web_app(
         if not ref:
             return JSONResponse({"ok": False, "message": "Compte Kaggle non configuré."}, status_code=400)
         try:
-            dest = download_kernel_output(cfg, ref, DEFAULT_OUTPUT_DIR)
+            dest = download_kernel_output(cfg, ref, output_dir)
         except KaggleRunnerError as exc:
             return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
         return JSONResponse({"ok": True, "output_dir": str(dest), "message": f"Résultats téléchargés dans {dest}"})
@@ -622,7 +729,7 @@ def create_web_app(
 
     @app.get("/api/evaluation/demo")
     def demo_evaluation(pass_threshold: float = 0.40, min_gain_pct: float = 1.0) -> dict[str, Any]:
-        samples, is_demo = _load_latest_eval_samples(DEFAULT_OUTPUT_DIR)
+        samples, is_demo = _load_latest_eval_samples(output_dir)
         report = evaluate_before_after(
             samples,
             pass_threshold=max(0.1, min(0.95, pass_threshold)),
@@ -634,7 +741,7 @@ def create_web_app(
 
     @app.get("/api/evaluation/demo/markdown", response_class=PlainTextResponse)
     def demo_evaluation_markdown(pass_threshold: float = 0.40, min_gain_pct: float = 1.0) -> PlainTextResponse:
-        samples, _ = _load_latest_eval_samples(DEFAULT_OUTPUT_DIR)
+        samples, _ = _load_latest_eval_samples(output_dir)
         report = evaluate_before_after(
             samples,
             pass_threshold=max(0.1, min(0.95, pass_threshold)),

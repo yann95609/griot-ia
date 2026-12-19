@@ -331,5 +331,10 @@ def save_env_credentials(
         if key not in ordered_keys:
             lines.append(f"{key}={val}")
 
-    env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError:
+        # En environnement cloud en lecture seule, les variables restent actives en mémoire (os.environ)
+        pass
     return env_path

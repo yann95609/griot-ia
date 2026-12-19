@@ -1021,4 +1021,18 @@
   loadDemoEvaluation();
   loadMemory();
   recalculateEstimate();
+
+  fetch("/api/auth/status")
+    .then((r) => r.json())
+    .then((auth) => {
+      const btnLogout = $("#btn-logout");
+      if (btnLogout && auth.enabled) {
+        btnLogout.hidden = false;
+        btnLogout.addEventListener("click", async () => {
+          await fetch("/api/auth/logout", { method: "POST" });
+          window.location.reload();
+        });
+      }
+    })
+    .catch(() => {});
 })();

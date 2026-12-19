@@ -57,3 +57,11 @@ Renseignez ensuite vos identifiants dans `.env` (ou directement depuis l'écran 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## Déploiement en ligne sécurisé (Render / Hugging Face Spaces)
+
+Le dépôt inclut `Dockerfile` et `render.yaml` pour héberger l'application tout en protégeant votre compte Kaggle :
+- Définissez `GRIOT_ACCESS_CODE` dans les variables secrètes de l'hébergeur pour verrouiller l'accès par mot de passe (avec cookie de session signé `HttpOnly` et limitation anti-force brute).
+- Renseignez `KAGGLE_USERNAME`, `KAGGLE_API_TOKEN` (et optionnellement `HF_TOKEN`, `GRIOT_HF_REPO`) uniquement dans les **Secrets** de l'hébergeur, jamais sur GitHub.
+- `GRIOT_DATA_DIR=/tmp/griot_data` isole les fichiers de travail en environnement cloud.
+

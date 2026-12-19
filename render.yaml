@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: griot-ia
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/launch_ui.py --no-browser
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: GRIOT_DATA_DIR
+        value: /tmp/griot_data
+      - key: GRIOT_ACCESS_CODE
+        sync: false
+      - key: GRIOT_SESSION_SECRET
+        generateValue: true
+      - key: KAGGLE_USERNAME
+        sync: false
+      - key: KAGGLE_API_TOKEN
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: GRIOT_HF_REPO
+        sync: false

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Griot IA — Accès protégé</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("griot_theme") || "light";
+        var eff = t === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : (t === "dark" ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", eff);
+        document.documentElement.style.colorScheme = eff;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .lock-wrap {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .lock-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+    }
+    .lock-card h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+    }
+    .lock-card p {
+      margin: 0 0 20px 0;
+      font-size: 14px;
+      color: var(--text-soft);
+    }
+    .lock-card .field {
+      text-align: left;
+    }
+    .lock-card .btn {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <main class="lock-wrap">
+    <div class="lock-card">
+      <img src="/assets/logo.png" alt="Logo Griot IA" class="lock-logo" />
+      <h1>Griot IA — Accès protégé</h1>
+      <p>Saisissez le code d’accès privé de votre équipe pour ouvrir l’espace de travail.</p>
+
+      <form id="lock-form">
+        <label class="field">
+          <span>Code d’accès</span>
+          <input type="password" id="in-access-code" placeholder="Entrez le code privé..." autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="btn btn-primary" id="btn-unlock">Déverrouiller</button>
+      </form>
+      <div class="notice err" id="lock-error" hidden></div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("lock-form");
+    const errEl = document.getElementById("lock-error");
+    const btn = document.getElementById("btn-unlock");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.hidden = true;
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: document.getElementById("in-access-code").value }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          errEl.textContent = data.message || "Code d’accès incorrect.";
+          errEl.hidden = false;
+          return;
+        }
+        window.location.reload();
+      } catch (err) {
+        errEl.textContent = "Erreur réseau. Réessayez.";
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
