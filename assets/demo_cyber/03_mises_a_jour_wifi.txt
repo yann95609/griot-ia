@@ -1,0 +1,11 @@
+Mises à jour de sécurité sur téléphone et ordinateur
+Les mises à jour corrigent des failles connues que des attaquants exploitent activement pour installer des logiciels malveillants.
+Activez les mises à jour automatiques sur votre système, votre navigateur et vos applications de messagerie.
+
+Précautions sur un Wi-Fi public ou partagé
+Un réseau Wi-Fi public ouvert (café, hôtel, aéroport) peut permettre à un tiers d'intercepter du trafic non chiffré ou de créer un faux point d'accès.
+Évitez les opérations bancaires ou la saisie de mots de passe sensibles sur un Wi-Fi public : préférez votre connexion mobile (4G/5G).
+
+Sauvegardes contre les rançongiciels (ransomware)
+Un rançongiciel chiffre vos fichiers et demande une rançon pour les débloquer.
+Conservez une sauvegarde régulière de vos documents importants sur un disque externe débranché ou un espace sécurisé, et ne payez pas la rançon.

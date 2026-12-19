@@ -1,0 +1,8 @@
+Créer un mot de passe solide et unique
+Un mot de passe court ou réutilisé sur plusieurs sites expose tous vos comptes en cas de fuite de données sur un seul service.
+Choisissez une phrase secrète longue d'au moins 12 à 16 caractères, facile à retenir pour vous mais difficile à deviner, et unique pour chaque compte important.
+Utilisez un gestionnaire de mots de passe fiable plutôt que d'enregistrer vos accès dans une note non protégée.
+
+Activer la double authentification (2FA)
+La double authentification demande une seconde preuve (application d'authentification ou code temporaire) en plus du mot de passe.
+Activez la 2FA en priorité sur votre messagerie principale, vos réseaux sociaux et vos comptes professionnels ou bancaires.

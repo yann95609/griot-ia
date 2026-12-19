@@ -1,0 +1,18 @@
+# Dépendances Phase 1 (Preuve de concept Kaggle)
+kaggle>=1.6.17
+six>=1.16.0
+huggingface_hub>=0.24.0
+python-dotenv>=1.0.1
+
+# Dépendances Phase 2 (Import et préparation de documents)
+pypdf>=5.0.0
+python-docx>=1.1.2
+
+# Interface web locale sur mesure (Phase 4)
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.18
+
+# Tests
+pytest>=8.0.0
+httpx>=0.27.0

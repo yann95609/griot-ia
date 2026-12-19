@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets & Credentials (jamais dans Git)
+.env
+.env.*
+!.env.example
+kaggle.json
+*.key
+*.pem
+*.token
+
+# Données utilisateur, modèles & artefacts locaux
+data/
+outputs/
+checkpoints/
+runs/
+poc_work/
+memory.md
+*.jsonl
+*.gguf
+*.safetensors
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
