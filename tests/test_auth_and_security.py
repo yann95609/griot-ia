@@ -40,7 +40,7 @@ def test_protected_web_app_blocks_without_code_and_unlocks_on_login(tmp_path: Pa
     assert home_locked.status_code == 200
     assert "Accès protégé" in home_locked.text
 
-    for protected in ("/api/connections", "/api/settings", "/api/memory", "/api/evaluation/demo"):
+    for protected in ("/api/connections", "/api/settings", "/api/memory", "/api/projects"):
         resp = client.get(protected)
         assert resp.status_code == 401
 

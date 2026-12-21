@@ -77,7 +77,6 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn btn-primary" id="btn-new-project">+ Nouveau projet</button>
-          <button type="button" class="btn btn-outline" id="btn-quick-demo">Essayer la démo Cybersécurité</button>
         </div>
       </div>
 
@@ -105,17 +104,16 @@
               <h2>Sources</h2>
               <span class="col-sub">Documents privés du domaine</span>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-demo-prepare">Démo</button>
           </div>
 
           <div class="col-body">
             <label class="field">
               <span>Nom du projet</span>
-              <input type="text" id="in-proj-name" value="Sensibilisation cybersécurité" />
+              <input type="text" id="in-proj-name" placeholder="Ex. Procédures internes, Support client..." />
             </label>
             <label class="field">
               <span>Domaine en une phrase</span>
-              <input type="text" id="in-proj-domain" value="Sensibilisation aux bonnes pratiques de cybersécurité" />
+              <input type="text" id="in-proj-domain" placeholder="Ex. Répondre aux questions sur nos guides et règles métier" />
             </label>
 
             <div class="dropzone compact-drop" id="dropzone">
@@ -268,21 +266,8 @@
               <div class="chat-empty" id="chat-empty">
                 <img src="/assets/logo.png" alt="" class="chat-empty-logo" />
                 <h2>Votre atelier Griot IA est prêt</h2>
-                <p>Ajoutez vos sources à gauche (ou cliquez sur <strong>Démo</strong>), validez vos Q/R, puis testez et corrigez les réponses ici.</p>
-                <div class="prompt-grid">
-                  <button type="button" class="prompt-card" data-prompt="Que faire face à un SMS bancaire urgent ?">
-                    <strong>SMS bancaire urgent</strong>
-                    <span>Réflexe de sécurité</span>
-                  </button>
-                  <button type="button" class="prompt-card" data-prompt="Pourquoi activer la double authentification (2FA) ?">
-                    <strong>Double auth (2FA)</strong>
-                    <span>Protection du compte</span>
-                  </button>
-                  <button type="button" class="prompt-card" data-prompt="Quelles précautions sur un Wi-Fi public ?">
-                    <strong>Wi-Fi public</strong>
-                    <span>Bonnes pratiques</span>
-                  </button>
-                </div>
+                <p id="chat-empty-desc">Importez vos documents à gauche, relisez les Q/R générées, puis testez et corrigez les réponses ici (en local ou avec votre clé API).</p>
+                <div class="prompt-grid" id="chat-prompt-grid"></div>
               </div>
             </div>
 
@@ -381,8 +366,9 @@
                   <p class="muted">Scores réels sur le jeu de test indépendant, échecs inclus.</p>
                 </div>
                 <div class="btn-bar btn-bar-inline" style="margin-top:0;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-run-api-eval">Évaluer via API</button>
                   <button type="button" class="btn btn-outline btn-sm" id="btn-load-eval">Actualiser</button>
-                  <a href="/api/evaluation/demo/markdown" class="btn btn-outline btn-sm" style="text-decoration:none;">Exporter .md</a>
+                  <a href="#" id="btn-export-eval-md" class="btn btn-outline btn-sm" style="text-decoration:none;" hidden>Exporter .md</a>
                 </div>
               </div>
               <div id="eval-container"></div>
@@ -414,7 +400,7 @@
             <div class="add-drawer" id="add-qa-box" hidden style="margin-top:0;margin-bottom:12px;padding-top:0;border-top:none;">
               <label class="field">
                 <span>Question</span>
-                <input type="text" id="in-manual-q" placeholder="Ex. Que faire face à un SMS suspect ?" />
+                <input type="text" id="in-manual-q" placeholder="Ex. Quelle est la procédure pour..." />
               </label>
               <label class="field">
                 <span>Réponse attendue</span>
@@ -515,7 +501,7 @@
               <div class="field-row">
                 <label class="field">
                   <span>Nom d’utilisateur Kaggle</span>
-                  <input type="text" id="set-kaggle-user" placeholder="ex. adams331" />
+                  <input type="text" id="set-kaggle-user" placeholder="ex. mon_pseudo" />
                 </label>
                 <label class="field">
                   <span>Jeton API Kaggle (<code>KAGGLE_API_TOKEN</code>)</span>
@@ -535,7 +521,7 @@
                 </label>
                 <label class="field">
                   <span>Dépôt privé Hugging Face (<code>GRIOT_HF_REPO</code>)</span>
-                  <input type="text" id="set-hf-repo" placeholder="ex. adams331/griot-ia-runs" />
+                  <input type="text" id="set-hf-repo" placeholder="ex. mon_pseudo/griot-ia-runs" />
                 </label>
               </div>
               <div class="field-row">
@@ -697,6 +683,10 @@
                   <input type="checkbox" id="set-mem-auto" checked />
                 </label>
               </div>
+              <div class="btn-bar">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-set-test-llm">Tester l’API modèle</button>
+              </div>
+              <div class="notice" id="set-llm-feedback" hidden></div>
             </div>
           </div>
 

@@ -12,7 +12,7 @@ Griot IA automatise l'entraînement spécialisé (fine-tuning LoRA/QLoRA via **U
 
 - **Interface web locale & mobile (thème Kora) :** en français, servie par FastAPI (`http://127.0.0.1:7860`), avec mode clair/sombre permanent et barre de navigation mobile.
 - **Préparation locale des documents (F2, F3, F4) :** import PDF textuels (`pypdf`), Word (`.docx`), texte (`.txt`, `.md`) et `.jsonl` ; suppression des doublons et lignes vides ; blocage par défaut des données personnelles sensibles ; relecture/édition des Q/R et séparation étanche entraînement / jeu de test (10–20 %).
-- **Entraînement sur GPU Kaggle (F5, F6, F9) :** lancement depuis le PC via l'API Kaggle (`notebooks/poc_unsloth_train.ipynb` et `notebooks/griot_train.ipynb`), dataset privé Kaggle, estimation des étapes selon la durée et arrêt propre à la durée limite.
+- **Entraînement sur GPU Kaggle (F5, F6, F9) :** lancement depuis le PC via l'API Kaggle (`notebooks/griot_train.ipynb`), dataset privé Kaggle, estimation des étapes selon la durée et arrêt propre à la durée limite.
 - **Canal de suivi privé Hugging Face (F7, F8) :** suivi de l'étape, de la perte, du temps écoulé/restant et points de contrôle pour reprendre après coupure.
 - **Évaluation avant / après (F10) :** scores honnêtes sur le jeu de test incluant progrès, absence de gain ou dégradation et exemples d'échecs, avec export Markdown.
 - **Mode mémoire `memory.md` (F12, F13) :** journal local des corrections validées pour les modèles fermés par API, avec rechargement ciblé et résumé automatique.
@@ -48,8 +48,8 @@ Renseignez ensuite vos identifiants dans `.env` (ou directement depuis l'écran 
 .\.venv\Scripts\python.exe scripts/run_poc.py --check
 .\.venv\Scripts\python.exe scripts/run_poc.py --push --wait
 
-# Préparer des documents en ligne de commande
-.\.venv\Scripts\python.exe scripts/prepare_data.py assets/demo_cyber/01_hameconnage_sms.txt --domain "Cybersécurité" --auto-approve
+# Préparer des documents réels en ligne de commande
+.\.venv\Scripts\python.exe scripts/prepare_data.py mon_guide.pdf --domain "Support client" --auto-approve
 ```
 
 ## Tests automatisés

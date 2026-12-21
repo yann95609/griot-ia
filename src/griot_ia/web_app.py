@@ -39,6 +39,7 @@ from griot_ia.kaggle_runner import (
     test_kaggle_connection,
     upload_private_dataset,
 )
+from griot_ia.llm_client import LLMClientError, generate_chat_reply
 from griot_ia.memory_store import (
     add_memory_entry,
     load_memory_entries,
@@ -77,8 +78,6 @@ DEFAULT_PROJECTS_DIR = PROJECT_ROOT / "data" / "projects"
 DEFAULT_SETTINGS_PATH = PROJECT_ROOT / "data" / "settings.json"
 DEFAULT_MEMORY_PATH = PROJECT_ROOT / "memory.md"
 DEFAULT_LOGO_PATH = PROJECT_ROOT / "assets" / "logo.png"
-DEFAULT_DEMO_DIR = PROJECT_ROOT / "assets" / "demo_cyber"
-DEFAULT_NOTEBOOK_PATH = PROJECT_ROOT / "notebooks" / "poc_unsloth_train.ipynb"
 DEFAULT_TRAIN_NOTEBOOK_PATH = PROJECT_ROOT / "notebooks" / "griot_train.ipynb"
 DEFAULT_STAGING_DIR = PROJECT_ROOT / "poc_work" / "staging"
 DEFAULT_DATASET_STAGING_DIR = PROJECT_ROOT / "poc_work" / "dataset_staging"
@@ -117,16 +116,30 @@ class EstimatePayload(BaseModel):
 
 class KaggleRefPayload(BaseModel):
     kernel_ref: str = ""
+    project_dir: str = ""
 
 
 class KaggleLaunchPayload(BaseModel):
     project_dir: str = ""
 
 
+class TestLLMPayload(BaseModel):
+    provider: str = ""
+    model_name: str = ""
+    base_url: str = ""
+
+
+class EvaluateProjectPayload(BaseModel):
+    pass_threshold: float = 0.40
+    min_gain_pct: float = 1.0
+
+
 class ChatPayload(BaseModel):
     message: str
     mode: str = "training"  # "training" | "memory"
     items: list[QAItemPayload] = []
+    system_prompt: str = ""
+    project_dir: str = ""
 
 
 class MemoryCreatePayload(BaseModel):
@@ -160,35 +173,26 @@ def _connection_state(env_path: Path) -> dict[str, Any]:
     }
 
 
-def _demo_samples() -> list[EvalSample]:
-    return [
-        EvalSample(
-            question="Que faire face à un SMS bancaire urgent avec un lien ?",
-            reference_answer="Ne jamais cliquer sur le lien, vérifier directement dans l'application officielle de la banque.",
-            before_answer="Ouvrir le lien pour vérifier votre compte.",
-            after_answer="Ne jamais cliquer sur le lien et vérifier dans l'application officielle de la banque.",
-        ),
-        EvalSample(
-            question="Pourquoi activer la double authentification (2FA) ?",
-            reference_answer="Elle ajoute une seconde vérification en plus du mot de passe.",
-            before_answer="C'est une option facultative.",
-            after_answer="Elle ajoute une seconde vérification par code en plus du mot de passe.",
-        ),
-        EvalSample(
-            question="Comment réagir en cas de fichier suspect reçu par e-mail ?",
-            reference_answer="Ne pas ouvrir la pièce jointe et confirmer par un autre canal.",
-            before_answer="Ouvrir le document pour voir de quoi il s'agit.",
-            after_answer="Télécharger le fichier sur le bureau.",
-        ),
-    ]
-
-
-def _load_latest_eval_samples(output_dir: Path) -> tuple[list[EvalSample], bool]:
-    """Charge les vrais résultats Kaggle s'ils existent localement, sinon les exemples de démo."""
+def _load_project_eval_samples(project_dir: Path) -> tuple[list[EvalSample], dict[str, Any]]:
+    """Charge uniquement les résultats réels du projet s'ils existent sur disque."""
     candidates = [
-        output_dir / "eval_samples.json",
-        output_dir / "outputs" / "eval_samples.json",
+        project_dir / "eval_samples.json",
+        project_dir / "outputs" / "eval_samples.json",
     ]
+    meta: dict[str, Any] = {}
+    for meta_candidate in (
+        project_dir / "eval_meta.json",
+        project_dir / "poc_metrics.json",
+        project_dir / "outputs" / "poc_metrics.json",
+    ):
+        if meta_candidate.is_file():
+            try:
+                loaded_meta = json.loads(meta_candidate.read_text(encoding="utf-8"))
+                if isinstance(loaded_meta, dict):
+                    meta.update(loaded_meta)
+            except (OSError, json.JSONDecodeError):
+                pass
+
     for path in candidates:
         if path.is_file():
             try:
@@ -204,16 +208,15 @@ def _load_latest_eval_samples(output_dir: Path) -> tuple[list[EvalSample], bool]
                     if isinstance(item, dict) and item.get("question")
                 ]
                 if samples:
-                    return samples, False
+                    return samples, meta
             except (OSError, json.JSONDecodeError, KeyError, TypeError):
                 pass
-    return _demo_samples(), True
+    return [], meta
 
 
 def create_web_app(
     env_path: Path = DEFAULT_ENV_PATH,
     projects_dir: Path | None = None,
-    demo_dir: Path = DEFAULT_DEMO_DIR,
     memory_path: Path | None = None,
     settings_path: Path | None = None,
     access_code: str | None = None,
@@ -349,7 +352,6 @@ def create_web_app(
         return {
             "ok": True,
             "durations": list(DURATION_PRESETS.keys()),
-            "demo_count": len(list(demo_dir.glob("*"))) if demo_dir.is_dir() else 0,
         }
 
     # --- Compte & Connexions ---
@@ -388,6 +390,41 @@ def create_web_app(
             repo = ensure_private_repo(cfg)
             return JSONResponse({"ok": True, "message": f"Dépôt privé Hugging Face prêt : {repo}"})
         except HFTrackerError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
+    @app.post("/api/connections/test-llm")
+    def check_llm_connection(payload: TestLLMPayload | None = None) -> JSONResponse:
+        cfg = AppConfig.from_env(env_path=env_path)
+        app_settings = load_app_settings(settings_path)
+        if not cfg.has_closed_api_key or not cfg.closed_api_key:
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "message": "Aucune clé API modèle (GRIOT_CLOSED_API_KEY) enregistrée.",
+                },
+                status_code=400,
+            )
+        provider = (payload.provider if payload else "").strip() or app_settings.closed_provider
+        model_name = (payload.model_name if payload else "").strip() or app_settings.closed_model_name
+        base_url = (payload.base_url if payload else "").strip() or app_settings.closed_base_url
+        try:
+            reply = generate_chat_reply(
+                provider=provider,
+                model_name=model_name,
+                api_key=cfg.closed_api_key,
+                system_prompt="Réponds brièvement en français.",
+                user_message="Réponds exactement par : Connexion API modèle réussie.",
+                base_url=base_url,
+                timeout_seconds=20.0,
+            )
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "message": f"API modèle ({provider} / {model_name}) connectée.",
+                    "preview": reply[:120],
+                }
+            )
+        except LLMClientError as exc:
             return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
     # --- Paramètres complets (App, Compte, Modèle, Confidentialité, Système) ---
@@ -482,7 +519,6 @@ def create_web_app(
         custom_script_path: str = Form(""),
         accepted_privacy: bool = Form(False),
         allow_sensitive: bool = Form(False),
-        use_demo: bool = Form(False),
         files: list[UploadFile] = File(default=[]),
     ) -> JSONResponse:
         app_settings = load_app_settings(settings_path)
@@ -501,27 +537,20 @@ def create_web_app(
             tmp_path = Path(tmp_dir)
             input_paths: list[Path] = []
 
-            if use_demo:
-                if not demo_dir.is_dir():
-                    return JSONResponse({"ok": False, "message": "Dossier de démo introuvable."}, status_code=404)
-                input_paths = sorted(p for p in demo_dir.iterdir() if p.is_file())
-            else:
-                for idx, upload in enumerate(files):
-                    if not upload.filename:
-                        continue
-                    safe_name = Path(upload.filename).name
-                    dest = tmp_path / f"{idx:03d}_{safe_name}"
-                    with dest.open("wb") as out_f:
-                        shutil.copyfileobj(upload.file, out_f)
-                    clean_dest = tmp_path / safe_name
-                    if clean_dest != dest and not clean_dest.exists():
-                        dest.rename(clean_dest)
-                        dest = clean_dest
-                    input_paths.append(dest)
+            for idx, upload in enumerate(files):
+                if not upload.filename:
+                    continue
+                safe_name = Path(upload.filename).name
+                slot_dir = tmp_path / f"up_{idx:03d}"
+                slot_dir.mkdir(parents=True, exist_ok=True)
+                dest = slot_dir / safe_name
+                with dest.open("wb") as out_f:
+                    shutil.copyfileobj(upload.file, out_f)
+                input_paths.append(dest)
 
             if not input_paths:
                 return JSONResponse(
-                    {"ok": False, "message": "Ajoutez au moins un document ou utilisez le dossier de démo."},
+                    {"ok": False, "message": "Importez au moins un document réel (.pdf, .docx, .txt, .md, .jsonl)."},
                     status_code=400,
                 )
 
@@ -636,6 +665,14 @@ def create_web_app(
             else 0
         )
         estimate = estimate_steps_for_duration(int(proj.get("duration_minutes", 15)))
+        kaggle_run: dict[str, Any] = {}
+        kaggle_run_file = project_dir / "kaggle_run.json"
+        if kaggle_run_file.is_file():
+            try:
+                kaggle_run = json.loads(kaggle_run_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                pass
+        eval_samples, _ = _load_project_eval_samples(project_dir)
         return JSONResponse(
             {
                 "ok": True,
@@ -647,6 +684,8 @@ def create_web_app(
                 "items": [item.to_dict() for item in items],
                 "train_count": train_count,
                 "test_count": test_count,
+                "kaggle_run": kaggle_run,
+                "has_evaluation": bool(eval_samples),
             }
         )
 
@@ -744,43 +783,53 @@ def create_web_app(
         proj_dir_str = payload.project_dir.strip() if payload else ""
         proj_dir = Path(proj_dir_str) if proj_dir_str else None
 
-        dataset_sources: tuple[str, ...] = ()
-        notebook_to_run = DEFAULT_NOTEBOOK_PATH
+        if not (
+            proj_dir
+            and (proj_dir / "project.json").is_file()
+            and (proj_dir / "train.jsonl").is_file()
+            and (proj_dir / "test.jsonl").is_file()
+        ):
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "message": "Préparez d'abord un projet et générez le jeu train/test (étape 3) avant de lancer l'entraînement Kaggle.",
+                },
+                status_code=400,
+            )
+
+        if not DEFAULT_TRAIN_NOTEBOOK_PATH.is_file():
+            return JSONResponse(
+                {"ok": False, "message": "Notebook d'entraînement griot_train.ipynb introuvable."},
+                status_code=500,
+            )
 
         try:
-            if (
-                proj_dir
-                and (proj_dir / "project.json").is_file()
-                and (proj_dir / "train.jsonl").is_file()
-                and (proj_dir / "test.jsonl").is_file()
-                and DEFAULT_TRAIN_NOTEBOOK_PATH.is_file()
-            ):
-                proj_meta = json.loads((proj_dir / "project.json").read_text(encoding="utf-8"))
-                proj_slug = str(proj_meta.get("slug", "projet"))
-                dataset_ref = upload_private_dataset(
-                    config=cfg,
-                    files=[proj_dir / "project.json", proj_dir / "train.jsonl", proj_dir / "test.jsonl"],
-                    staging_dir=dataset_staging_dir,
-                    dataset_slug=f"griot-ia-data-{proj_slug}",
-                    title=f"Griot IA Data - {proj_meta.get('name', proj_slug)}",
-                )
-                dataset_sources = (dataset_ref,)
-                notebook_to_run = DEFAULT_TRAIN_NOTEBOOK_PATH
-
+            proj_meta = json.loads((proj_dir / "project.json").read_text(encoding="utf-8"))
+            proj_slug = str(proj_meta.get("slug", "projet"))
+            dataset_ref = upload_private_dataset(
+                config=cfg,
+                files=[proj_dir / "project.json", proj_dir / "train.jsonl", proj_dir / "test.jsonl"],
+                staging_dir=dataset_staging_dir,
+                dataset_slug=f"griot-ia-data-{proj_slug}",
+                title=f"Griot IA Data - {proj_meta.get('name', proj_slug)}",
+            )
             ref = push_notebook(
                 config=cfg,
-                notebook_path=notebook_to_run,
+                notebook_path=DEFAULT_TRAIN_NOTEBOOK_PATH,
                 staging_dir=staging_dir,
                 slug=app_settings.kaggle_kernel_slug,
                 is_private=app_settings.kaggle_private_notebook,
                 enable_gpu=app_settings.kaggle_enable_gpu,
                 enable_internet=app_settings.kaggle_enable_internet,
-                dataset_sources=dataset_sources,
+                dataset_sources=(dataset_ref,),
+            )
+            (proj_dir / "kaggle_run.json").write_text(
+                json.dumps({"kernel_ref": ref, "dataset_ref": dataset_ref}, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
             )
         except KaggleRunnerError as exc:
             return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
-        mode_note = "avec vos données privées" if dataset_sources else "mode démonstration POC"
-        return JSONResponse({"ok": True, "kernel_ref": ref, "message": f"Entraînement lancé ({mode_note}) : {ref}"})
+        return JSONResponse({"ok": True, "kernel_ref": ref, "dataset_ref": dataset_ref, "message": f"Entraînement privé lancé : {ref}"})
 
     @app.get("/api/kaggle/status")
     def kaggle_status(kernel_ref: str = "") -> JSONResponse:
@@ -810,19 +859,46 @@ def create_web_app(
             dest = download_kernel_output(cfg, ref, output_dir)
         except KaggleRunnerError as exc:
             return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
-        return JSONResponse({"ok": True, "output_dir": str(dest), "message": f"Résultats téléchargés dans {dest}"})
+
+        synced_files: list[str] = []
+        proj_dir_str = payload.project_dir.strip()
+        if proj_dir_str:
+            proj_dir = Path(proj_dir_str)
+            if proj_dir.is_dir():
+                for fname in ("eval_samples.json", "poc_metrics.json"):
+                    for candidate in (dest / fname, dest / "outputs" / fname):
+                        if candidate.is_file():
+                            shutil.copy2(candidate, proj_dir / fname)
+                            synced_files.append(fname)
+                            break
+                if "eval_samples.json" in synced_files:
+                    (proj_dir / "eval_meta.json").write_text(
+                        json.dumps({"source": "kaggle", "kernel_ref": ref}, indent=2, ensure_ascii=False) + "\n",
+                        encoding="utf-8",
+                    )
+
+        return JSONResponse(
+            {
+                "ok": True,
+                "output_dir": str(dest),
+                "synced_files": synced_files,
+                "message": f"Résultats téléchargés dans {dest}"
+                + (f" ({', '.join(synced_files)} importés dans le projet)" if synced_files else ""),
+            }
+        )
 
     @app.get("/api/hf/progress")
-    def hf_progress(run_id: str = "poc-run") -> JSONResponse:
+    def hf_progress(run_id: str = "") -> JSONResponse:
         cfg = AppConfig.from_env(env_path=env_path)
         if not cfg.has_hf_credentials:
             return JSONResponse(
                 {"ok": False, "message": "Canal Hugging Face non configuré (HF_TOKEN et GRIOT_HF_REPO)."},
                 status_code=400,
             )
+        target_run = run_id.strip() or "default"
         try:
-            progress = fetch_progress(cfg, run_id)
-            checkpoints = list_checkpoints(cfg, run_id)
+            progress = fetch_progress(cfg, target_run)
+            checkpoints = list_checkpoints(cfg, target_run)
         except HFTrackerError as exc:
             return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
         return JSONResponse(
@@ -833,21 +909,186 @@ def create_web_app(
             }
         )
 
-    @app.get("/api/evaluation/demo")
-    def demo_evaluation(pass_threshold: float = 0.40, min_gain_pct: float = 1.0) -> dict[str, Any]:
-        samples, is_demo = _load_latest_eval_samples(output_dir)
+    @app.get("/api/projects/{slug}/evaluation")
+    def project_evaluation(slug: str, pass_threshold: float = 0.40, min_gain_pct: float = 1.0) -> JSONResponse:
+        try:
+            project_dir = resolve_safe_project_dir(projects_dir, slug)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+        if not project_dir.is_dir():
+            return JSONResponse({"ok": False, "message": "Projet introuvable."}, status_code=404)
+
+        samples, meta = _load_project_eval_samples(project_dir)
+        if not samples:
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "has_report": False,
+                    "project_slug": slug,
+                    "message": "Aucune évaluation enregistrée pour ce projet. Téléchargez les résultats Kaggle ou lancez une évaluation via votre API modèle.",
+                }
+            )
         report = evaluate_before_after(
             samples,
             pass_threshold=max(0.1, min(0.95, pass_threshold)),
             min_gain_pct=max(0.1, min(20.0, min_gain_pct)),
         )
         out = report.to_dict()
-        out["is_demo"] = is_demo
-        return out
+        out["ok"] = True
+        out["has_report"] = True
+        out["source"] = meta.get("source", "kaggle")
+        out["meta"] = meta
+        return JSONResponse(out)
 
-    @app.get("/api/evaluation/demo/markdown", response_class=PlainTextResponse)
-    def demo_evaluation_markdown(pass_threshold: float = 0.40, min_gain_pct: float = 1.0) -> PlainTextResponse:
-        samples, _ = _load_latest_eval_samples(output_dir)
+    @app.post("/api/projects/{slug}/evaluate")
+    def run_project_api_evaluation(slug: str, payload: EvaluateProjectPayload | None = None) -> JSONResponse:
+        try:
+            project_dir = resolve_safe_project_dir(projects_dir, slug)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+        if not project_dir.is_dir():
+            return JSONResponse({"ok": False, "message": "Projet introuvable."}, status_code=404)
+
+        cfg = AppConfig.from_env(env_path=env_path)
+        app_settings = load_app_settings(settings_path)
+        if not cfg.has_closed_api_key or not cfg.closed_api_key:
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "message": "Configurez une clé API modèle (GRIOT_CLOSED_API_KEY) dans Paramètres > Mémoire & API ou téléchargez vos résultats Kaggle.",
+                },
+                status_code=400,
+            )
+
+        test_items: list[QAItem] = []
+        test_file = project_dir / "test.jsonl"
+        if test_file.is_file():
+            test_items = load_qa_jsonl(test_file)
+        if not test_items:
+            qa_file = project_dir / "qa_reviewed.jsonl"
+            if not qa_file.is_file():
+                qa_file = project_dir / "qa_proposals.jsonl"
+            if qa_file.is_file():
+                loaded = load_qa_jsonl(qa_file)
+                approved = [x for x in loaded if x.status == "approved"]
+                test_items = approved or loaded
+
+        if not test_items:
+            return JSONResponse(
+                {"ok": False, "message": "Aucune paire Q/R ou jeu test.jsonl dans ce projet."},
+                status_code=400,
+            )
+
+        # Limite à 15 questions par appel pour un retour rapide et fiable
+        selected = test_items[:15]
+        knowledge_file = project_dir / "qa_reviewed.jsonl"
+        if not knowledge_file.is_file():
+            knowledge_file = project_dir / "qa_proposals.jsonl"
+        all_qa = load_qa_jsonl(knowledge_file) if knowledge_file.is_file() else []
+        knowledge_pool = [x for x in all_qa if x.status == "approved"] or all_qa
+
+        sys_prompt = app_settings.training_defaults.system_prompt
+        meta_file = project_dir / "project.json"
+        if meta_file.is_file():
+            try:
+                proj_meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                sys_prompt = str(proj_meta.get("settings", {}).get("system_prompt") or sys_prompt)
+            except (OSError, json.JSONDecodeError):
+                pass
+
+        eval_samples: list[EvalSample] = []
+        try:
+            for item in selected:
+                before = generate_chat_reply(
+                    provider=app_settings.closed_provider,
+                    model_name=app_settings.closed_model_name,
+                    api_key=cfg.closed_api_key,
+                    system_prompt="Tu es un assistant généraliste. Réponds brièvement sans connaître le contexte interne.",
+                    user_message=item.question,
+                    base_url=app_settings.closed_base_url,
+                    timeout_seconds=25.0,
+                )
+
+                _, mem_hits = retrieve_relevant_entries(
+                    memory_path, item.question, top_k=app_settings.memory_top_k, min_score=0.20
+                )
+                ranked_ctx = sorted(
+                    [k for k in knowledge_pool if k.question != item.question],
+                    key=lambda k: max(token_f1_score(item.question, k.question), token_f1_score(item.question, k.answer)),
+                    reverse=True,
+                )[:4]
+                ctx_lines: list[str] = []
+                if mem_hits:
+                    ctx_lines.append("Règles prioritaires validées (memory.md) :")
+                    for m in mem_hits:
+                        ctx_lines.append(f"- {m.correction}")
+                if ranked_ctx:
+                    ctx_lines.append("Extraits métier du projet :")
+                    for c in ranked_ctx:
+                        ctx_lines.append(f"- Q: {c.question} | R: {c.answer}")
+
+                after_sys = sys_prompt
+                if ctx_lines:
+                    after_sys = f"{sys_prompt}\n\n" + "\n".join(ctx_lines)
+
+                after = generate_chat_reply(
+                    provider=app_settings.closed_provider,
+                    model_name=app_settings.closed_model_name,
+                    api_key=cfg.closed_api_key,
+                    system_prompt=after_sys,
+                    user_message=item.question,
+                    base_url=app_settings.closed_base_url,
+                    timeout_seconds=25.0,
+                )
+                eval_samples.append(
+                    EvalSample(
+                        question=item.question,
+                        reference_answer=item.answer,
+                        before_answer=before,
+                        after_answer=after,
+                    )
+                )
+        except LLMClientError as exc:
+            return JSONResponse({"ok": False, "message": str(exc)}, status_code=502)
+
+        (project_dir / "eval_samples.json").write_text(
+            json.dumps([asdict(s) for s in eval_samples], indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        eval_meta = {
+            "source": "api",
+            "provider": app_settings.closed_provider,
+            "model_name": app_settings.closed_model_name,
+            "evaluated_count": len(eval_samples),
+        }
+        (project_dir / "eval_meta.json").write_text(
+            json.dumps(eval_meta, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+
+        thresh = payload.pass_threshold if payload else 0.40
+        gain = payload.min_gain_pct if payload else 1.0
+        report = evaluate_before_after(
+            eval_samples,
+            pass_threshold=max(0.1, min(0.95, thresh)),
+            min_gain_pct=max(0.1, min(20.0, gain)),
+        )
+        out = report.to_dict()
+        out["ok"] = True
+        out["has_report"] = True
+        out["source"] = "api"
+        out["meta"] = eval_meta
+        return JSONResponse(out)
+
+    @app.get("/api/projects/{slug}/evaluation/markdown", response_class=PlainTextResponse)
+    def project_evaluation_markdown(slug: str, pass_threshold: float = 0.40, min_gain_pct: float = 1.0) -> PlainTextResponse:
+        try:
+            project_dir = resolve_safe_project_dir(projects_dir, slug)
+        except ValueError as exc:
+            return PlainTextResponse(str(exc), status_code=400)
+        samples, _ = _load_project_eval_samples(project_dir)
+        if not samples:
+            return PlainTextResponse("Aucune évaluation disponible pour ce projet.", status_code=404)
         report = evaluate_before_after(
             samples,
             pass_threshold=max(0.1, min(0.95, pass_threshold)),
@@ -855,7 +1096,7 @@ def create_web_app(
         )
         return PlainTextResponse(
             render_markdown_report(report),
-            headers={"Content-Disposition": "attachment; filename=rapport_avant_apres.md"},
+            headers={"Content-Disposition": f"attachment; filename=rapport_{slug}.md"},
         )
 
     # Mode mémoire (memory.md) — F12, F13
@@ -918,55 +1159,161 @@ def create_web_app(
         }
 
     @app.post("/api/chat")
-    def chat_preview(payload: ChatPayload) -> dict[str, Any]:
+    def chat_preview(payload: ChatPayload) -> JSONResponse:
         question = payload.message.strip()
         if not question:
-            return {"reply": "", "source": "", "used_memory": False}
+            return JSONResponse({"ok": True, "reply": "", "source": "", "used_memory": False, "mode": "empty"})
 
         app_settings = load_app_settings(settings_path)
+        cfg = AppConfig.from_env(env_path=env_path)
         _, mem_hits = retrieve_relevant_entries(
             memory_path, question, top_k=app_settings.memory_top_k, min_score=0.25
         )
+
+        # Récupère les Q/R du projet actif (payload ou disque)
+        items = list(payload.items)
+        if not items and payload.project_dir.strip():
+            p_dir = Path(payload.project_dir.strip())
+            qa_path = p_dir / "qa_reviewed.jsonl"
+            if not qa_path.is_file():
+                qa_path = p_dir / "qa_proposals.jsonl"
+            if qa_path.is_file():
+                items = [
+                    QAItemPayload(
+                        id=it.id,
+                        question=it.question,
+                        answer=it.answer,
+                        source=it.source,
+                        status=it.status,
+                    )
+                    for it in load_qa_jsonl(qa_path)
+                ]
+
+        approved = [i for i in items if i.status == "approved"] or items
+
+        # Mode mémoire strict sans appel externe si aucune correspondance dans memory.md
+        if payload.mode == "memory" and not mem_hits:
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "reply": (
+                        "Aucune correction validée dans memory.md ne correspond encore à cette question. "
+                        "Cliquez sur « Corriger dans memory.md » ou passez en mode Entraînement."
+                    ),
+                    "source": "memory.md",
+                    "used_memory": True,
+                    "mode": "memory_miss",
+                }
+            )
+
+        # Si une vraie clé API modèle est configurée, appel LLM réel enrichi par memory.md + contexte projet
+        if cfg.has_closed_api_key and cfg.closed_api_key:
+            sys_prompt = payload.system_prompt.strip() or app_settings.training_defaults.system_prompt
+            context_blocks: list[str] = []
+            if mem_hits:
+                context_blocks.append(
+                    "RÈGLES PRIORITAIRES VALIDÉES (memory.md) — respecte-les strictement :\n"
+                    + "\n".join(f"- {h.correction} (source: {h.source})" for h in mem_hits)
+                )
+            if payload.mode != "memory" and approved:
+                ranked = sorted(
+                    approved,
+                    key=lambda it: max(token_f1_score(question, it.question), token_f1_score(question, it.answer)),
+                    reverse=True,
+                )[:4]
+                relevant = [
+                    it
+                    for it in ranked
+                    if max(token_f1_score(question, it.question), token_f1_score(question, it.answer)) >= 0.08
+                ]
+                if relevant:
+                    context_blocks.append(
+                        "EXTRAITS VALIDÉS DU PROJET :\n"
+                        + "\n".join(f"- Q: {it.question}\n  R: {it.answer} (source: {it.source})" for it in relevant)
+                    )
+
+            full_system = sys_prompt
+            if context_blocks:
+                full_system = f"{sys_prompt}\n\n" + "\n\n".join(context_blocks)
+
+            try:
+                reply = generate_chat_reply(
+                    provider=app_settings.closed_provider,
+                    model_name=app_settings.closed_model_name,
+                    api_key=cfg.closed_api_key,
+                    system_prompt=full_system,
+                    user_message=question,
+                    base_url=app_settings.closed_base_url,
+                    timeout_seconds=35.0,
+                )
+                src = f"{app_settings.closed_provider} / {app_settings.closed_model_name}"
+                if mem_hits:
+                    src += f" + memory.md ({mem_hits[0].entry_id})"
+                return JSONResponse(
+                    {
+                        "ok": True,
+                        "reply": reply,
+                        "source": src,
+                        "used_memory": bool(mem_hits),
+                        "mode": "llm",
+                    }
+                )
+            except LLMClientError as exc:
+                return JSONResponse({"ok": False, "message": str(exc)}, status_code=502)
+
+        # Sans clé API externe : recherche exacte locale (memory.md puis Q/R validées)
         if mem_hits:
             hit = mem_hits[0]
-            return {
-                "reply": hit.correction,
-                "source": f"memory.md ({hit.entry_id} • {hit.source})",
-                "used_memory": True,
-            }
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "reply": hit.correction,
+                    "source": f"memory.md ({hit.entry_id} • {hit.source})",
+                    "used_memory": True,
+                    "mode": "local_memory",
+                }
+            )
 
-        if payload.mode == "memory":
-            return {
-                "reply": (
-                    "Aucune correction validée dans memory.md ne correspond encore à cette question. "
-                    "Cliquez sur « Corriger dans memory.md » ou ajoutez une entrée validée."
-                ),
-                "source": "memory.md",
-                "used_memory": True,
-            }
-
-        approved = [i for i in payload.items if i.status == "approved"] or payload.items
         if not approved:
-            return {
-                "reply": (
-                    "Aucune connaissance n'est encore chargée dans ce projet. "
-                    "Importez d'abord des documents (ou le dossier de démo) à l'étape 2."
-                ),
-                "source": "",
-                "used_memory": False,
-            }
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "reply": (
+                        "Aucune connaissance n'est encore chargée dans ce projet et aucune API modèle n'est configurée. "
+                        "Importez vos documents à l'étape 2 ou configurez une clé API dans Paramètres > Mémoire & API."
+                    ),
+                    "source": "",
+                    "used_memory": False,
+                    "mode": "empty",
+                }
+            )
 
         best = max(
             approved,
             key=lambda it: max(token_f1_score(question, it.question), token_f1_score(question, it.answer)),
         )
         score = max(token_f1_score(question, best.question), token_f1_score(question, best.answer))
-        if score < 0.08:
-            return {
-                "reply": "Je ne trouve pas encore de réponse précise dans vos documents validés. Ajoutez un exemple à l'étape 3.",
-                "source": "",
+        if score < 0.12:
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "reply": (
+                        "Aucune correspondance directe dans vos Q/R validées locales. "
+                        "Ajoutez une paire Q/R à l'étape 3 ou configurez une clé API dans Paramètres > Mémoire & API pour des réponses génératives complètes."
+                    ),
+                    "source": "",
+                    "used_memory": False,
+                    "mode": "local_miss",
+                }
+            )
+        return JSONResponse(
+            {
+                "ok": True,
+                "reply": best.answer,
+                "source": f"Base locale ({best.source})",
                 "used_memory": False,
+                "mode": "local_qa",
             }
-        return {"reply": best.answer, "source": best.source, "used_memory": False}
+        )
 
     return app

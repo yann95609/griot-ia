@@ -224,7 +224,7 @@
         grid.innerHTML = `
           <div class="empty-card" style="grid-column: 1 / -1;">
             <strong>Aucun projet enregistré pour l’instant.</strong><br/>
-            Cliquez sur <strong>+ Nouveau projet</strong> ou <strong>Essayer la démo Cybersécurité</strong> pour commencer en 10 secondes.
+            Cliquez sur <strong>+ Nouveau projet</strong> pour importer vos propres documents (.pdf, .docx, .txt, .md, .jsonl).
           </div>
         `;
         return;
@@ -252,7 +252,17 @@
         `;
         card.querySelector(".btn-open-proj").addEventListener("click", () => openProject(p.slug));
         card.querySelector(".btn-del-proj").addEventListener("click", async () => {
-          await fetch(`/api/projects/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
+          const delRes = await fetch(`/api/projects/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
+          if (!delRes.ok) {
+            toast("Erreur lors de la suppression du projet");
+            return;
+          }
+          if (state.projectSlug === p.slug) {
+            state.projectSlug = "";
+            state.projectDir = "";
+            state.qaItems = [];
+            state.kernelRef = "";
+          }
           toast(`Projet « ${p.name} » supprimé`);
           loadProjectsList();
         });
@@ -276,6 +286,7 @@
     state.projectDir = data.project_dir;
     state.qaItems = data.items || [];
     state.files = [];
+    state.kernelRef = data.kaggle_run?.kernel_ref || "";
 
     $("#in-proj-name").value = proj.name;
     $("#in-proj-domain").value = proj.domain;
@@ -303,6 +314,9 @@
       $("#m-step").textContent = `0 / ~${data.estimate.estimated_steps}`;
       $("#m-remaining").textContent = `~${data.estimate.training_budget_minutes} min`;
     }
+    showNotice($("#docs-feedback"), "");
+    $("#docs-kpis").hidden = true;
+    showNotice($("#kaggle-feedback"), state.kernelRef ? `Dernier entraînement lié : ${state.kernelRef}` : "", state.kernelRef ? "ok" : "ok");
     if (data.train_count || data.test_count) {
       showNotice(
         $("#split-feedback"),
@@ -313,8 +327,10 @@
       showNotice($("#split-feedback"), "");
     }
 
+    resetChatView();
     renderFileChips();
     renderQAList();
+    await loadProjectEvaluation();
     goToView("studio", state.qaItems.length ? "atelier" : "sources");
     toast(`Projet « ${proj.name} » ouvert`);
   }
@@ -341,27 +357,21 @@
     state.projectDir = "";
     state.qaItems = [];
     state.files = [];
-    $("#in-proj-name").value = "Nouveau domaine";
+    state.kernelRef = "";
+    $("#in-proj-name").value = "";
     $("#in-proj-domain").value = "";
     $("#nav-project-title").textContent = "Nouveau projet";
     renderSavedSources([]);
     renderFileChips();
     renderQAList();
+    resetChatView();
+    loadProjectEvaluation();
     showNotice($("#docs-feedback"), "");
     $("#docs-kpis").hidden = true;
     showNotice($("#split-feedback"), "");
+    showNotice($("#kaggle-feedback"), "");
     goToView("studio", "sources");
-  });
-
-  $("#btn-quick-demo").addEventListener("click", async () => {
-    $("#in-proj-name").value = "Sensibilisation cybersécurité";
-    $("#in-proj-domain").value = "Sensibilisation aux bonnes pratiques de cybersécurité";
-    goToView("studio", "sources");
-    await submitPrepare(true);
-    if (state.qaItems.length) {
-      setMobileStudioPane("qa");
-      updateMobileTabbar();
-    }
+    setTimeout(() => $("#in-proj-name").focus(), 50);
   });
 
   // ==================== CONNEXIONS & PARAMÈTRES ====================
@@ -405,12 +415,20 @@
     toast("Identifiants enregistrés (.env)");
   }
 
-  async function testEndpoint(url, btn, noticeEl) {
+  async function testEndpoint(url, btn, noticeEl, bodyPayload = null) {
     btn.disabled = true;
     try {
-      const res = await fetch(url, { method: "POST" });
+      const opts = { method: "POST" };
+      if (bodyPayload !== null) {
+        opts.headers = { "Content-Type": "application/json" };
+        opts.body = JSON.stringify(bodyPayload);
+      }
+      const res = await fetch(url, opts);
       const data = await res.json();
-      showNotice(noticeEl, data.message, data.ok ? "ok" : "err");
+      const extra = data.preview ? ` (${data.preview})` : "";
+      showNotice(noticeEl, (data.message || "Réponse reçue") + extra, data.ok ? "ok" : "err");
+    } catch (_) {
+      showNotice(noticeEl, "Erreur réseau lors de la vérification.", "err");
     } finally {
       btn.disabled = false;
     }
@@ -586,6 +604,13 @@
   $("#btn-set-test-hf").addEventListener("click", () =>
     testEndpoint("/api/connections/test-hf", $("#btn-set-test-hf"), $("#set-creds-feedback"))
   );
+  $("#btn-set-test-llm").addEventListener("click", () =>
+    testEndpoint("/api/connections/test-llm", $("#btn-set-test-llm"), $("#set-llm-feedback"), {
+      provider: $("#set-closed-provider").value,
+      model_name: $("#set-closed-model").value.trim(),
+      base_url: $("#set-closed-url").value.trim(),
+    })
+  );
 
   $("#btn-save-all-settings").addEventListener("click", async () => {
     const btn = $("#btn-save-all-settings");
@@ -603,7 +628,7 @@
       }
       showNotice($("#settings-feedback"), data.message, "ok");
       await loadFullSettings();
-      await loadDemoEvaluation();
+      await loadProjectEvaluation();
       toast("Paramètres enregistrés");
     } finally {
       btn.disabled = false;
@@ -677,10 +702,26 @@
     renderFileChips();
   });
 
-  async function submitPrepare(useDemo) {
+  async function submitPrepare() {
+    const projName = $("#in-proj-name").value.trim();
+    const projDomain = $("#in-proj-domain").value.trim();
+    if (!projName || !projDomain) {
+      showNotice($("#docs-feedback"), "Indiquez d'abord un nom de projet et son domaine.", "err");
+      return;
+    }
+    if (!state.files.length) {
+      showNotice($("#docs-feedback"), "Importez au moins un document (.pdf, .docx, .txt, .md, .jsonl).", "err");
+      return;
+    }
+    const reqConsent = state.appSettings?.require_cloud_consent ?? true;
+    if (reqConsent && !$("#chk-privacy").checked) {
+      showNotice($("#docs-feedback"), "Cochez la confirmation de confidentialité avant d'analyser.", "err");
+      return;
+    }
+
     const form = new FormData();
-    form.append("project_name", $("#in-proj-name").value);
-    form.append("domain", $("#in-proj-domain").value);
+    form.append("project_name", projName);
+    form.append("domain", projDomain);
     form.append("duration_preset", state.duration);
     form.append("duration_minutes", $("#in-custom-mins").value || "15");
     form.append("seed", $("#in-seed").value || "42");
@@ -695,22 +736,17 @@
     form.append("overlap_lines", $("#in-overlap").value || "1");
     form.append("system_prompt", $("#in-sys-prompt").value);
     form.append("custom_script_path", $("#in-custom-script").value);
-    form.append("accepted_privacy", String(useDemo ? true : $("#chk-privacy").checked));
+    form.append("accepted_privacy", String($("#chk-privacy").checked));
     form.append("allow_sensitive", String($("#chk-allow-sensitive").checked));
-    form.append("use_demo", String(useDemo));
-    if (useDemo) {
-      $("#chk-privacy").checked = true;
-    } else {
-      state.files.forEach((f) => form.append("files", f));
-    }
+    state.files.forEach((f) => form.append("files", f));
 
-    const btn = useDemo ? $("#btn-demo-prepare") : $("#btn-prepare-project");
+    const btn = $("#btn-prepare-project");
     btn.disabled = true;
     try {
       const res = await fetch("/api/projects/prepare", { method: "POST", body: form });
       const data = await res.json();
       if (!data.ok) {
-        showNotice($("#docs-feedback"), data.message, "err");
+        showNotice($("#docs-feedback"), data.message || "Erreur d'analyse.", "err");
         $("#docs-kpis").hidden = true;
         return;
       }
@@ -718,6 +754,8 @@
       state.projectSlug = data.project.slug;
       state.projectDir = data.project_dir;
       state.qaItems = data.items;
+      state.files = [];
+      renderFileChips();
       $("#nav-project-title").textContent = data.project.name;
       renderSavedSources(data.sources || []);
 
@@ -738,14 +776,17 @@
         <div class="metric-box"><div class="metric-k">Q/R</div><div class="metric-v">${data.stats.proposed_count}</div></div>
       `;
       renderQAList();
-      toast(`${data.stats.proposed_count} questions prêtes dans le Studio`);
+      resetChatView();
+      await loadProjectEvaluation();
+      toast(`${data.stats.proposed_count} Q/R prêtes — passez à l'onglet Q/R pour valider`);
+    } catch (_) {
+      showNotice($("#docs-feedback"), "Erreur réseau pendant l'analyse des documents.", "err");
     } finally {
       btn.disabled = false;
     }
   }
 
-  $("#btn-prepare-project").addEventListener("click", () => submitPrepare(false));
-  $("#btn-demo-prepare").addEventListener("click", () => submitPrepare(true));
+  $("#btn-prepare-project").addEventListener("click", submitPrepare);
 
   // ==================== VALIDATION Q/R + SAUVEGARDE AUTO ====================
   function scheduleSaveQA() {
@@ -988,7 +1029,7 @@
   });
 
   $("#btn-hf-sync").addEventListener("click", async () => {
-    const res = await fetch("/api/hf/progress");
+    const res = await fetch(`/api/hf/progress?run_id=${encodeURIComponent(state.projectSlug || "default")}`);
     const data = await res.json();
     if (!data.ok) {
       showNotice($("#kaggle-feedback"), data.message, "warn");
@@ -1011,28 +1052,30 @@
   });
 
   $("#btn-kaggle-download").addEventListener("click", async () => {
-    const res = await fetch("/api/kaggle/download", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kernel_ref: state.kernelRef }),
-    });
-    const data = await res.json();
-    showNotice($("#kaggle-feedback"), data.message, data.ok ? "ok" : "err");
-    if (data.ok) {
-      await loadDemoEvaluation();
-      switchCenterTab("proof");
+    const btn = $("#btn-kaggle-download");
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/kaggle/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kernel_ref: state.kernelRef, project_dir: state.projectDir || "" }),
+      });
+      const data = await res.json();
+      showNotice($("#kaggle-feedback"), data.message, data.ok ? "ok" : "err");
+      if (data.ok) {
+        await loadProjectEvaluation();
+        switchCenterTab("proof");
+      }
+    } finally {
+      btn.disabled = false;
     }
   });
 
   // ==================== PREUVE AVANT / APRÈS ====================
-  async function loadDemoEvaluation() {
-    const thresholdPct = state.appSettings?.eval_pass_threshold_pct ?? 40;
-    const minGain = state.appSettings?.eval_min_gain_pct ?? 1.0;
-    const res = await fetch(`/api/evaluation/demo?pass_threshold=${thresholdPct / 100.0}&min_gain_pct=${minGain}`);
-    if (!res.ok) return;
-    const r = await res.json();
+  function renderEvaluationReport(r) {
     const tone = r.verdict === "amelioration" ? "ok" : (r.verdict === "degradation" ? "err" : "warn");
-    const cards = r.examples
+    const sourceLabel = r.source === "api" ? "Évaluation via API + memory.md" : "Résultats GPU Kaggle";
+    const cards = (r.examples || [])
       .map(
         (ex) => `
       <div class="eval-card">
@@ -1056,7 +1099,9 @@
       .join("");
 
     $("#eval-container").innerHTML = `
-      <div class="notice ${tone}" style="margin-top:0;">${esc(r.headline)}</div>
+      <div class="notice ${tone}" style="margin-top:0;">
+        <strong>${esc(sourceLabel)} :</strong> ${esc(r.headline)}
+      </div>
       <div class="metrics-row">
         <div class="metric-box"><div class="metric-k">Avant</div><div class="metric-v">${r.before_score_pct} %</div></div>
         <div class="metric-box"><div class="metric-k">Après</div><div class="metric-v">${r.after_score_pct} %</div></div>
@@ -1067,7 +1112,76 @@
     `;
   }
 
-  $("#btn-load-eval").addEventListener("click", loadDemoEvaluation);
+  async function loadProjectEvaluation() {
+    const exportBtn = $("#btn-export-eval-md");
+    const container = $("#eval-container");
+    if (!state.projectSlug) {
+      if (exportBtn) exportBtn.hidden = true;
+      container.innerHTML = `<div class="empty-card">Préparez ou ouvrez d’abord un projet pour consulter ou lancer son évaluation réelle.</div>`;
+      return;
+    }
+
+    const thresholdPct = state.appSettings?.eval_pass_threshold_pct ?? 40;
+    const minGain = state.appSettings?.eval_min_gain_pct ?? 1.0;
+    const url = `/api/projects/${encodeURIComponent(state.projectSlug)}/evaluation?pass_threshold=${thresholdPct / 100.0}&min_gain_pct=${minGain}`;
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const r = await res.json();
+    if (!r.has_report) {
+      if (exportBtn) exportBtn.hidden = true;
+      container.innerHTML = `
+        <div class="empty-card">
+          <strong>Aucune évaluation enregistrée pour ce projet.</strong><br/>
+          Téléchargez vos résultats depuis <strong>Entraînement → Télécharger</strong> ou cliquez sur <strong>Évaluer via API</strong> (si votre clé API modèle est configurée).
+        </div>
+      `;
+      return;
+    }
+
+    if (exportBtn) {
+      exportBtn.hidden = false;
+      exportBtn.href = `/api/projects/${encodeURIComponent(state.projectSlug)}/evaluation/markdown?pass_threshold=${thresholdPct / 100.0}&min_gain_pct=${minGain}`;
+    }
+    renderEvaluationReport(r);
+  }
+
+  $("#btn-load-eval").addEventListener("click", loadProjectEvaluation);
+
+  $("#btn-run-api-eval").addEventListener("click", async () => {
+    if (!state.projectSlug) {
+      toast("Ouvrez ou préparez d'abord un projet");
+      return;
+    }
+    const btn = $("#btn-run-api-eval");
+    btn.disabled = true;
+    const exportBtn = $("#btn-export-eval-md");
+    $("#eval-container").innerHTML = `<div class="empty-card">Évaluation en cours sur le jeu de test du projet...</div>`;
+    try {
+      const thresholdPct = state.appSettings?.eval_pass_threshold_pct ?? 40;
+      const minGain = state.appSettings?.eval_min_gain_pct ?? 1.0;
+      const res = await fetch(`/api/projects/${encodeURIComponent(state.projectSlug)}/evaluate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pass_threshold: thresholdPct / 100.0, min_gain_pct: minGain }),
+      });
+      const r = await res.json();
+      if (!res.ok || !r.ok) {
+        $("#eval-container").innerHTML = `<div class="notice err" style="margin-top:0;">${esc(r.message || "Impossible d'évaluer via l'API.")}</div>`;
+        if (exportBtn) exportBtn.hidden = true;
+        return;
+      }
+      if (exportBtn) {
+        exportBtn.hidden = false;
+        exportBtn.href = `/api/projects/${encodeURIComponent(state.projectSlug)}/evaluation/markdown?pass_threshold=${thresholdPct / 100.0}&min_gain_pct=${minGain}`;
+      }
+      renderEvaluationReport(r);
+      toast("Évaluation terminée");
+    } catch (_) {
+      $("#eval-container").innerHTML = `<div class="notice err" style="margin-top:0;">Erreur réseau pendant l'évaluation.</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   // ==================== CHAT & MÉMOIRE ====================
   async function loadMemory() {
@@ -1157,6 +1271,37 @@
     });
   });
 
+  function resetChatView() {
+    const box = $("#chat-messages");
+    $$("#chat-messages .bubble").forEach((b) => b.remove());
+    const empty = $("#chat-empty");
+    if (empty) empty.hidden = false;
+
+    const grid = $("#chat-prompt-grid");
+    const desc = $("#chat-empty-desc");
+    if (!grid) return;
+
+    const pool = state.qaItems.filter((i) => i.status === "approved");
+    const suggestions = (pool.length ? pool : state.qaItems).slice(0, 3);
+    if (!suggestions.length) {
+      if (desc) desc.textContent = "Importez vos documents à gauche, relisez les Q/R générées, puis testez et corrigez les réponses ici (en local ou avec votre clé API).";
+      grid.innerHTML = "";
+      return;
+    }
+
+    if (desc) desc.textContent = "Posez une question ci-dessous ou cliquez sur l'un de vos exemples validés :";
+    grid.innerHTML = "";
+    suggestions.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "prompt-card";
+      btn.innerHTML = `<strong>${esc(item.question)}</strong><span>${esc(item.source || "Document du projet")}</span>`;
+      btn.addEventListener("click", () => sendChat(item.question));
+      grid.appendChild(btn);
+    });
+    if (box) box.scrollTop = 0;
+  }
+
   async function sendChat(text) {
     const msg = text.trim();
     if (!msg) return;
@@ -1170,30 +1315,61 @@
     box.appendChild(uEl);
     $("#in-chat").value = "";
 
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: msg, mode: state.chatMode, items: state.qaItems }),
-    });
-    const data = await res.json();
-
-    const bEl = document.createElement("div");
-    bEl.className = "bubble bubble-bot";
-    bEl.innerHTML = `
-      <div>${esc(data.reply)}</div>
-      <div class="bubble-src">
-        <span>${data.source ? `Source : ${esc(data.source)}` : "Réponse locale"}</span>
-        <button type="button" class="correct-link">Corriger dans memory.md</button>
-      </div>
-    `;
-    bEl.querySelector(".correct-link").addEventListener("click", () => {
-      state.pendingCorrection = { question: msg, wrongAnswer: data.reply };
-      $("#in-corr-text").value = "";
-      $("#correction-drawer").hidden = false;
-      $("#in-corr-text").focus();
-    });
-    box.appendChild(bEl);
+    const typingEl = document.createElement("div");
+    typingEl.className = "bubble bubble-bot";
+    typingEl.textContent = "Réflexion en cours...";
+    box.appendChild(typingEl);
     box.scrollTop = box.scrollHeight;
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: msg,
+          mode: state.chatMode,
+          items: state.qaItems,
+          system_prompt: $("#in-sys-prompt").value,
+          project_dir: state.projectDir || "",
+        }),
+      });
+      const data = await res.json();
+      typingEl.remove();
+
+      if (!res.ok || data.ok === false) {
+        const errEl = document.createElement("div");
+        errEl.className = "bubble bubble-bot";
+        errEl.innerHTML = `<div>${esc(data.message || "Impossible d'obtenir une réponse.")}</div>`;
+        box.appendChild(errEl);
+        box.scrollTop = box.scrollHeight;
+        return;
+      }
+
+      const bEl = document.createElement("div");
+      bEl.className = "bubble bubble-bot";
+      bEl.innerHTML = `
+        <div>${esc(data.reply)}</div>
+        <div class="bubble-src">
+          <span>${data.source ? `Source : ${esc(data.source)}` : "Réponse locale"}</span>
+          <button type="button" class="correct-link">Corriger dans memory.md</button>
+        </div>
+      `;
+      bEl.querySelector(".correct-link").addEventListener("click", () => {
+        state.pendingCorrection = { question: msg, wrongAnswer: data.reply };
+        $("#in-corr-text").value = "";
+        $("#correction-drawer").hidden = false;
+        $("#in-corr-text").focus();
+      });
+      box.appendChild(bEl);
+      box.scrollTop = box.scrollHeight;
+    } catch (_) {
+      typingEl.remove();
+      const errEl = document.createElement("div");
+      errEl.className = "bubble bubble-bot";
+      errEl.textContent = "Erreur réseau lors de l'envoi de la question.";
+      box.appendChild(errEl);
+      box.scrollTop = box.scrollHeight;
+    }
   }
 
   $("#btn-save-corr").addEventListener("click", async () => {
@@ -1230,14 +1406,10 @@
     sendChat($("#in-chat").value);
   });
 
-  $$(".prompt-card").forEach((card) => {
-    card.addEventListener("click", () => sendChat(card.dataset.prompt));
-  });
-
   // ==================== INITIALISATION ====================
   loadFullSettings();
   loadProjectsList();
-  loadDemoEvaluation();
+  loadProjectEvaluation();
   loadMemory();
   recalculateEstimate();
 

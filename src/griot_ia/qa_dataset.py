@@ -118,8 +118,16 @@ def propose_qa_from_documents(
         counter += 1
 
     for doc in report.documents:
-        for chunk in chunk_text(doc.text, max_chars=max_chunk_chars, overlap_lines=overlap_lines):
-            if len(chunk) < 40:
+        chunks = chunk_text(doc.text, max_chars=max_chunk_chars, overlap_lines=overlap_lines)
+        # Si le document est court et tient en un seul bloc mais contient plusieurs lignes/phrases,
+        # on le découpe par ligne ou groupe de phrases pour produire plusieurs Q/R exploitables.
+        if len(chunks) == 1 and len(doc.text.splitlines()) >= 2:
+            line_candidates = [ln.strip() for ln in doc.text.splitlines() if len(ln.strip()) >= 35]
+            if len(line_candidates) >= 2:
+                chunks = line_candidates
+
+        for chunk in chunks:
+            if len(chunk) < 25:
                 continue
             question = _build_question_from_chunk(chunk, domain=domain)
             q_norm = question.casefold()

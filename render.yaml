@@ -9,6 +9,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
+      - key: PYTHONPATH
+        value: src
       - key: GRIOT_DATA_DIR
         value: /tmp/griot_data
       - key: GRIOT_ACCESS_CODE

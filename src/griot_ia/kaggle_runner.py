@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import time
@@ -153,10 +154,11 @@ def upload_private_dataset(
     api = _build_authenticated_api(config)
     assert config.kaggle_username is not None
 
-    clean_slug = dataset_slug.strip().lower()[:50]
+    clean_slug = re.sub(r"[^a-z0-9-]+", "-", dataset_slug.strip().lower()).strip("-")
+    clean_slug = re.sub(r"-{2,}", "-", clean_slug)[:50].strip("-")
     if len(clean_slug) < 6:
-        clean_slug = f"griot-data-{clean_slug}".ljust(10, "0")
-    clean_title = title.strip()[:50]
+        clean_slug = f"griot-data-{clean_slug}".strip("-")[:50].ljust(10, "0")
+    clean_title = " ".join(title.split())[:50]
     if len(clean_title) < 6:
         clean_title = f"Griot IA - {clean_title}"[:50]
 
@@ -214,6 +216,16 @@ def upload_private_dataset(
         raise KaggleRunnerError(
             f"Kaggle a refusé l'envoi du jeu de données : {_translate_kaggle_error(msg)}"
         )
+
+    if not exists:
+        # Laisse à Kaggle quelques secondes pour indexer le nouveau dataset avant kernels_push
+        for _ in range(5):
+            try:
+                api.dataset_status(dataset_ref)
+                break
+            except Exception:  # noqa: BLE001
+                time.sleep(1.5)
+
     return dataset_ref
 
 

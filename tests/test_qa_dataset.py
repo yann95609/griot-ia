@@ -40,7 +40,7 @@ def test_propose_qa_and_persistence_roundtrip(tmp_path: Path):
     )
 
     items = propose_qa_from_documents(report, domain="sensibilisation cybersécurité")
-    assert len(items) == 2
+    assert len(items) == 3
     assert all(item.status == "pending" for item in items)
 
     saved_path = save_qa_jsonl(items, tmp_path / "qa_review.jsonl")
